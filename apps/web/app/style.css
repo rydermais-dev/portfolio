@@ -704,6 +704,15 @@ main { overflow-x:clip; }
   filter:drop-shadow(0 14px 20px #050d1870);
 }
 .project-card-tivo .project-logo { filter:drop-shadow(0 3px 10px #08122188); }
+.project-card-tivo .project-logo--on-dark { opacity:0; }
+@media (hover:hover) and (pointer:fine) {
+  :root[data-theme=dark] .project-card-tivo:is(:hover,:focus-within,.is-auto-active) .project-logo:not(.project-logo--on-dark) { opacity:0; }
+  :root[data-theme=dark] .project-card-tivo:is(:hover,:focus-within,.is-auto-active) .project-logo--on-dark { opacity:1; }
+}
+@media (prefers-color-scheme:dark) and (hover:hover) and (pointer:fine) {
+  :root:not([data-theme=light]) .project-card-tivo:is(:hover,:focus-within,.is-auto-active) .project-logo:not(.project-logo--on-dark) { opacity:0; }
+  :root:not([data-theme=light]) .project-card-tivo:is(:hover,:focus-within,.is-auto-active) .project-logo--on-dark { opacity:1; }
+}
 .playground-backdrop-tivo { --slide-tint:#143e45e0; }
 .playground[data-project=tivo] { --carousel-color:#4DB7AC; }
 @media (hover:hover) and (pointer:fine) {

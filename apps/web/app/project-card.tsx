@@ -20,7 +20,8 @@ export function ProjectCard({ project, locale, visitLabel, autoActive = false }:
       {project.image && <Link className="project-image" href={destination} tabIndex={-1} aria-hidden="true"><img src={project.image} alt="" loading="lazy" /></Link>}
       {foreground && <img className="project-foreground" src={foreground} alt="" loading="lazy" />}
     </div>
-    <img className="project-logo" src={'/images/project-logos/' + project.id + (project.id === 'deltaverse' ? '-v6' : revisedMarks.has(project.id) ? '-v3' : '') + '.png'} alt="" loading="lazy" />
+    <img className="project-logo" src={'/images/project-logos/' + project.id + (project.id === 'deltaverse' ? '-v6' : revisedMarks.has(project.id) ? '-v3' : '') + '.png'} alt="" loading={project.id === 'tivo' ? 'eager' : 'lazy'} />
+    {project.id === 'tivo' && <img className="project-logo project-logo--on-dark" src="/images/project-logos/tivo-on-dark.svg" alt="" aria-hidden="true" loading="eager" decoding="async" />}
     <div className="project-info"><h3><Link href={destination} aria-label={visitLabel + ' · ' + project.title}><span className="project-title">{project.title}</span><span className="project-visit">{visitLabel} <Icon name="arrow_outward" /></span></Link></h3><p lang={language}>{descriptions[language]}</p></div>
   </TiltCard>;
 }
