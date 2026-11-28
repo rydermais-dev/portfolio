@@ -21,3 +21,11 @@ Cada entrega começa com requisito e contrato escrito, usa uma branch própria e
 - Aplicar migrações e seed local. Rodar format e clippy/test no Rust, typecheck e build de produção na web, e Playwright para rotas, scroll, menu, troca de idioma, links, 404 e limites de mídia. Os testes de contrato precisam usar a mesma OpenAPI e fixtures.
 - Antes do release, executar regressão em tema claro/escuro e teclado, simular API/banco indisponíveis, conferir conteúdo rascunho e informações pessoais na saída estática, rever traduções e confirmar que todo link do portfólio leva a uma rota funcional. Metas iniciais para avaliar no preview: LCP ≤2,5 s, CLS ≤0,1 e INP ≤200 ms, observando ambiente e amostra. Medir cold e warm separadamente e registrar resultados.
 - No handoff de cada PR, incluir requisitos R01–R05 afetados, arquivos/contratos alterados, checks executados, hipótese ainda pendente e qual entrega pode começar. Mudanças nos contratos entram antes das alterações que os consomem.
+
+### Entrega TIVO — case study e slide da home
+
+- Registro `tivo` no catálogo e nos slides em primeira posição; CTA público `https://tivo.rydermais.com/?utm_source=wellnas_portfolio`.
+- Card usa fundo SVG de rede modular, marca TIVO em PNG e foreground desktop/mobile em WebP transparente. A página de detalhes usa dashboard WebP e mockup demonstrativo.
+- Copy do TIVO está preenchido para os nove locales. Imagens geradas a partir da referência de interface enviada; números e workspace nelas são dados ilustrativos.
+- Verificação: `bun run typecheck`, `bun run build`, conferir rota `/pt-BR/project/tivo`, carousel e assets em desktop/mobile.
+- Auditoria restante de textos hard-coded está separada no commit seguinte desta entrega.

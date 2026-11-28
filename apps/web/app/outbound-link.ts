@@ -3,7 +3,7 @@ export function withPortfolioSource(href: string): string {
 
   try {
     const url = new URL(href);
-    url.searchParams.set('utm_source', 'portfolio_wellnas');
+    if (!url.searchParams.has('utm_source')) url.searchParams.set('utm_source', 'portfolio_wellnas');
     return url.href;
   } catch {
     return href;

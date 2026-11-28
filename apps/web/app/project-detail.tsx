@@ -79,7 +79,7 @@ export function ProjectDetail({ project, locale }: { project: Project; locale: L
             </div>}
           </div>
           {project.image && <div className="case-cover">
-            <img src={project.image} alt="" fetchPriority="high" />
+            <img src={('coverImage' in project ? project.coverImage : undefined) || project.image} alt="" fetchPriority="high" />
             {story?.coverOverlay && <img className="case-cover-overlay" src={story.coverOverlay} alt="" />}
           </div>}
         </div>

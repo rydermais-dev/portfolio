@@ -76,6 +76,12 @@
       "clearFilters": "Tonhöhe"
     },
     "home": {
+      "projectsTitle": "Ausgewählte Projekte",
+      "featuredIntro": "Eigene Projekte, in denen Produkt, Interface und Technologie zusammenwirken.",
+      "viewAllProjects": "Alle Projekte ansehen",
+      "previousFeatured": "Vorheriges Projekt",
+      "nextFeatured": "Nächstes Projekt",
+      "visit": "Besuchen",
       "greetings": "Hallo! Ich bin <span> {Name} </span>",
       "description[0]": "Ich habe {Jahre} Jahre und ich bin derzeit <span> {occupation} </span> auf <span> brasilien </span>.",
       "description[1]": "Meine Hauptfähigkeiten sind für <span> {profession1} </span> und <span> {profession2} </span>.",

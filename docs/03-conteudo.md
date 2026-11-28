@@ -52,3 +52,11 @@ Cada estudo tem categoria traduzível, cor de destaque, temas e uma lista ordena
 No painel, o editor poderá criar, reordenar e remover blocos, editar as traduções e selecionar mídia publicada. IDs de bloco serão únicos por projeto, no formato de slug, e continuarão estáveis quando o título ou a ordem mudar para preservar links diretos. Na API, validar IDs e tipos de bloco, exigir pt-BR nos campos traduzíveis e validar alt, links e referências de mídia. A renderização receberá somente a revisão publicada, com rascunhos e prévia isolados no fluxo editorial autenticado. A fixture atual usa arquivos locais. Na integração, as referências de imagem serão resolvidas para variantes do catálogo de mídia antes de chegar ao componente.
 
 O aceite cobre conteúdo específico de cada projeto, navegação pelo índice e pelo próximo projeto no mesmo idioma, mídia com legendas e texto alternativo, layout móvel sem rolagem horizontal, e links externos exibidos apenas quando cadastrados.
+
+### TIVO / identidade visual e estudo de caso
+
+O institucional local (`http://localhost:3030/institucional`, conferido em 2026-11-28) apresenta o TIVO como uma central de operações para conectar compras, vendas e comunicação da equipe. O estudo do portfólio deve manter essa narrativa e identificar como conceituais as telas com dados de demonstração.
+
+O card da home segue três camadas: fundo SVG navy/teal leve com uma rede de ícones de módulos sem texto, PNG da marca oficial TIVO ao centro e mockup transparente desktop/mobile animado no hover. A rota de detalhe usa capa de dashboard e mockup responsivo, ambos WebP. O projeto fica em primeiro lugar no catálogo e no carrossel da home. A URL externa mantém `utm_source=wellnas_portfolio`; o helper não deve sobrescrever parâmetros UTM que o catálogo já fornece.
+
+Aceite específico: fundo do card não compete com a logo; ícones e ligações não contêm palavras; foreground aparece só em hover/foco ou ativação automática do slide, respeitando movimento reduzido; imagens de detalhe são descritas como mockups; descrição e estudo de caso têm traduções nos nove idiomas do site.

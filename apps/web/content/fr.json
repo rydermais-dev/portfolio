@@ -39,6 +39,12 @@
       "clearFilters": "Pas"
     },
     "home": {
+      "projectsTitle": "À la une",
+      "featuredIntro": "Des projets personnels où produit, interface et technologie avancent ensemble.",
+      "viewAllProjects": "Voir tous les projets",
+      "previousFeatured": "Projet précédent",
+      "nextFeatured": "Projet suivant",
+      "visit": "Visiter",
       "greetings": "Bonjour! Je suis <span> {name} </span>",
       "description[0]": "J'ai {années} des années et je suis actuellement <span> {occupation} </span> agissant sur <span> brazil </span>.",
       "description[1]": "Mes principales compétences sont pour <span> {profession1} </span> et <span> {profession2} </span>.",

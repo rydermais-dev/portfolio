@@ -21,6 +21,12 @@
       "contactInfo": "連絡先"
     },
     "home": {
+      "projectsTitle": "注目のプロジェクト",
+      "featuredIntro": "プロダクト、インターフェース、技術が連携する個人プロジェクトです。",
+      "viewAllProjects": "すべてのプロジェクトを見る",
+      "previousFeatured": "前のプロジェクト",
+      "nextFeatured": "次のプロジェクト",
+      "visit": "見る",
       "greetings": "こんにちは！私は<span> {name} </span>です",
       "description[0]": "私は{年}年を過ごしており、現在は<span> {courdoce} </span> <span> Brazil </span>に行動しています。",
       "description[1]": "私の主なスキルは、<span> {profession1} </span>および<span> {profession2} </span>です。",

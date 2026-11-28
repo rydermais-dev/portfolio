@@ -57,6 +57,12 @@
       "clearFilters": "Limpar filtros"
     },
     "home": {
+      "projectsTitle": "Destaques",
+      "featuredIntro": "Projetos e experiências digitais onde produto, interface e tecnologia se encontram.",
+      "viewAllProjects": "Ver todos os projetos",
+      "previousFeatured": "Projeto anterior",
+      "nextFeatured": "Próximo projeto",
+      "visit": "Visitar",
       "greetings": "Olá! Sou o <span>{name}</span>",
       "description[0]": "Tenho {years} anos e atualmente sou <span>{occupation}</span> atuando no <span>Brasil</span>.",
       "description[1]": "Minhas habilidades principais são para <span>{profession1}</span> e <span>{profession2}</span>.",

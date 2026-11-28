@@ -76,6 +76,12 @@
       "clearFilters": "Подача"
     },
     "home": {
+      "projectsTitle": "Избранные проекты",
+      "featuredIntro": "Личные проекты, в которых продукт, интерфейс и технологии работают вместе.",
+      "viewAllProjects": "Все проекты",
+      "previousFeatured": "Предыдущий проект",
+      "nextFeatured": "Следующий проект",
+      "visit": "Открыть",
       "greetings": "Привет! Я <pan> {name} </span>",
       "description[0]": "У меня есть {лет} лет, и я в настоящее время <pan> {Occountation} </span> действует на <pan> Бразилии </span>.",
       "description[1]": "Мои основные навыки для <pan> {profession1} </span> и <pan> {profession2} </span>.",

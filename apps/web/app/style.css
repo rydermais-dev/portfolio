@@ -688,6 +688,30 @@ main { overflow-x:clip; }
   --foreground-duration:.52s;
   --foreground-easing:cubic-bezier(.22,.75,.28,1.08);
 }
+
+/* TIVO keeps a quiet icon network behind its centered mark; product screens rise on hover. */
+.project-card-tivo { --logo-slot:84px; --logo-target-left:1.5rem; --logo-target-bottom:85%; }
+.project-card-tivo .project-foreground {
+  width:76%;
+  height:88%;
+  right:-1%;
+  bottom:2%;
+  object-fit:contain;
+  transform:translate3d(14%,12%,0) scale(.88);
+  transform-origin:75% 72%;
+  --foreground-duration:.68s;
+  --foreground-easing:cubic-bezier(.18,.75,.25,1);
+  filter:drop-shadow(0 14px 20px #050d1870);
+}
+.project-card-tivo .project-logo { filter:drop-shadow(0 3px 10px #08122188); }
+.playground-backdrop-tivo { --slide-tint:#143e45e0; }
+.playground[data-project=tivo] { --carousel-color:#4DB7AC; }
+@media (hover:hover) and (pointer:fine) {
+  :is(.project-card-tivo:hover,.project-card-tivo.is-auto-active,.project-card-tivo:focus-within) .project-foreground {
+    transform:translate3d(0,0,34px) scale(1);
+  }
+}
+@media (prefers-reduced-motion:reduce) { .project-card-tivo .project-foreground { transition:none; } }
 @media (hover:none), (pointer:coarse) {
   .project-card-ryan .project-foreground {
     opacity:1;
@@ -1254,6 +1278,7 @@ body:has(.home-next) .footer a { color:#382b47; }
 /* A lighter, project-tinted backdrop keeps the featured section legible in light mode. */
 :root[data-theme=light] .playground {
   --featured-overlay-end:#f8f6fceF;
+  --featured-tivo:#e0f3f0ef;
   --featured-singalong:#f7e6e0ef;
   --featured-orkuty:#f9e3f0ef;
   --featured-ryan:#ede5faef;
@@ -1265,6 +1290,7 @@ body:has(.home-next) .footer a { color:#382b47; }
 @media (prefers-color-scheme:light) {
   :root:not([data-theme=dark]) .playground {
     --featured-overlay-end:#f8f6fcef;
+    --featured-tivo:#e0f3f0ef;
     --featured-singalong:#f7e6e0ef;
     --featured-orkuty:#f9e3f0ef;
     --featured-ryan:#ede5faef;
@@ -1276,6 +1302,7 @@ body:has(.home-next) .footer a { color:#382b47; }
 }
 .playground:where(:has(.playground-backdrop)) { color:var(--featured-ink, #fff); }
 .playground-backdrop::after { background:linear-gradient(110deg,var(--featured-slide-tint, var(--slide-tint)),var(--featured-overlay-end, #11101de0)); }
+.playground-backdrop-tivo { --featured-slide-tint:var(--featured-tivo, var(--slide-tint)); }
 .playground-backdrop-singalong { --featured-slide-tint:var(--featured-singalong, var(--slide-tint)); }
 .playground-backdrop-orkuty { --featured-slide-tint:var(--featured-orkuty, var(--slide-tint)); }
 .playground-backdrop-ryan { --featured-slide-tint:var(--featured-ryan, var(--slide-tint)); }
@@ -1289,6 +1316,7 @@ body:has(.home-next) .footer a { color:#382b47; }
 .playground-backdrop { background-position:center 42%; }
 :root[data-theme=light] .playground {
   --featured-overlay-end:#ffffffa6;
+  --featured-tivo:#e9f7f3c4;
   --featured-singalong:#fff2e8b5;
   --featured-orkuty:#fff0f7b8;
   --featured-ryan:#f2edffb5;

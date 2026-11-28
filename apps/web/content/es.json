@@ -39,6 +39,12 @@
       "clearFilters": "Paso"
     },
     "home": {
+      "projectsTitle": "Destacados",
+      "featuredIntro": "Proyectos propios donde producto, interfaz y tecnología trabajan en conjunto.",
+      "viewAllProjects": "Ver todos los proyectos",
+      "previousFeatured": "Proyecto anterior",
+      "nextFeatured": "Proyecto siguiente",
+      "visit": "Visitar",
       "greetings": "¡Hola! Soy <span> {nombre} </span>",
       "description[0]": "Tengo {años} años y actualmente soy <span> {ocupación} </span> actuando en <span> brasil </span>.",
       "description[1]": "Mis habilidades principales son para <span> {profesión1} </span> y <span> {profesión2} </span>.",

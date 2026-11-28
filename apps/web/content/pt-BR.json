@@ -1,6 +1,10 @@
 {
   "html": {
     "home": {
+      "featuredIntro": "Projetos autorais e soluções digitais onde produto, interface e tecnologia trabalham juntos.",
+      "viewAllProjects": "Ver todos os projetos",
+      "previousFeatured": "Projeto anterior",
+      "nextFeatured": "Próximo projeto",
       "greetings": "Olá! Sou o <span>{name}</span>",
       "description": [
         "Tenho {years} anos e atualmente sou <span>{occupation}</span> atuando no <span>Brasil</span>.",

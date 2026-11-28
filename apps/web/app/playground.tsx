@@ -10,7 +10,7 @@ import projects from '../content/projects.json';
 import { ProjectCard } from './project-card';
 import { HeroText } from './hero-text';
 
-const featuredIds = ['singalong', 'orkuty', 'ryan', 'deltaverse'];
+const featuredIds = ['tivo', 'singalong', 'orkuty', 'ryan', 'deltaverse'];
 const featuredProjects = featuredIds.map((id) => projects.find((project) => project.id === id)!);
 
 export function Playground({ locale }: { locale: Locale }) {
@@ -50,9 +50,7 @@ export function Playground({ locale }: { locale: Locale }) {
     return () => { window.clearTimeout(open); window.clearTimeout(close); window.clearTimeout(timer); };
   }, [running, selected, timerKey]);
   const project = featuredProjects[selected];
-  const intro = locale.startsWith('pt')
-    ? 'Explore projetos que unem tecnologia, criatividade e experiências pensadas para pessoas.'
-    : 'Explore projects that bring together technology, creativity, and experiences designed for people.';
+  const intro = translate(locale, 'html.home.featuredIntro');
   const select = (index: number) => {
     setDirection(index < selected ? -1 : 1);
     setSelected((index + featuredProjects.length) % featuredProjects.length);
@@ -62,17 +60,17 @@ export function Playground({ locale }: { locale: Locale }) {
   return <section className="playground" data-project={project.id} aria-labelledby="playground-title">
     <div className="playground-backdrops" aria-hidden="true">{featuredProjects.map((item, index) => <div key={item.id} className={'playground-backdrop playground-backdrop-' + item.id + (selected === index ? ' is-visible' : '')} style={{ backgroundImage: 'url("' + item.image + '")' }} />)}</div>
     <div className="wrap playground-inner">
-      <div className="playground-heading"><HeroText as="h2" id="playground-title">{translate(locale, 'html.home.projectsTitle')}<span>.</span></HeroText><div className="playground-description"><p lang={locale.startsWith('pt') ? 'pt' : 'en'}>{intro}</p><Link className="ui-button ui-button--outline-light playground-all" href={'/' + locale + '/projects'}>Ver todos os projetos <Icon name="arrow_outward" /></Link></div></div>
+      <div className="playground-heading"><HeroText as="h2" id="playground-title">{translate(locale, 'html.home.projectsTitle')}<span>.</span></HeroText><div className="playground-description"><p lang={locale}>{intro}</p><Link className="ui-button ui-button--outline-light playground-all" href={'/' + locale + '/projects'}>{translate(locale, 'html.home.viewAllProjects')} <Icon name="arrow_outward" /></Link></div></div>
       <div className="playground-slide" onPointerEnter={() => setInteracting(true)} onPointerLeave={() => setInteracting(false)} onFocusCapture={() => setInteracting(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setInteracting(false); }}>
         <div className="playground-stage">
-          <Button type="button" className="ui-button ui-button--icon-light carousel-arrow carousel-arrow-prev" aria-label="Destaque anterior" onClick={() => select(selected - 1)}><Icon name="chevron_left" /></Button>
+          <Button type="button" className="ui-button ui-button--icon-light carousel-arrow carousel-arrow-prev" aria-label={translate(locale, 'html.home.previousFeatured')} onClick={() => select(selected - 1)}><Icon name="chevron_left" /></Button>
         <div className={'playground-stack ' + (direction === 1 ? 'is-forward' : 'is-backward')}>
           <div className="carousel-depth" key={timerKey} aria-hidden="true"><i /><i /></div>
           <div className="playground-current" key={project.id}>
             <ProjectCard project={project} locale={locale} autoActive={autoActive} visitLabel={translate(locale, 'html.home.visit')} />
           </div>
         </div>
-        <Button type="button" className="ui-button ui-button--icon-light carousel-arrow carousel-arrow-next" aria-label="Próximo destaque" onClick={() => select(selected + 1)}><Icon name="chevron_right" /></Button>
+        <Button type="button" className="ui-button ui-button--icon-light carousel-arrow carousel-arrow-next" aria-label={translate(locale, 'html.home.nextFeatured')} onClick={() => select(selected + 1)}><Icon name="chevron_right" /></Button>
         </div>
         <div className="carousel-pagination" aria-label="Escolher destaque">
           {featuredProjects.map((item, index) => <button key={item.id} type="button" className="ui-button carousel-pill" aria-label={item.title + ' · ' + (index + 1) + ' / ' + featuredProjects.length} aria-current={selected === index ? 'true' : undefined} onClick={() => select(index)}>

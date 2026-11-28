@@ -1,6 +1,11 @@
 {
   "html": {
     "home": {
+      "featuredIntro": "Independent projects where product, interface, and technology work together.",
+      "viewAllProjects": "View all projects",
+      "previousFeatured": "Previous project",
+      "nextFeatured": "Next project",
+      "visit": "Visit",
       "greetings": "Hello! I'm <span>{name}</span>",
       "description": [
         "I'm {years} years old and currently work as a <span>{occupation}</span> in <span>Brazil</span>.",

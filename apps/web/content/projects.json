@@ -1,5 +1,25 @@
 [
   {
+    "id": "tivo",
+    "title": "TIVO",
+    "description": {
+      "pt-BR": "Conceito de interface modular para conectar compras, vendas e comunicação de equipes em um só espaço de operações.",
+      "pt-PT": "Conceito de interface modular para ligar compras, vendas e comunicação de equipas num único espaço de operações.",
+      "en": "A modular interface concept connecting purchasing, sales, and team communication in one operations workspace.",
+      "es": "Concepto de interfaz modular que conecta compras, ventas y comunicación de equipos en un mismo espacio operativo.",
+      "de": "Ein modulares Interface-Konzept, das Einkauf, Vertrieb und Teamkommunikation in einem gemeinsamen Arbeitsbereich verbindet.",
+      "fr": "Un concept d’interface modulaire qui relie achats, ventes et communication d’équipe dans un même espace opérationnel.",
+      "ja-JP": "購買、営業、チーム内のコミュニケーションを一つの業務スペースにつなぐ、モジュラー型インターフェースのコンセプトです。",
+      "ko": "구매, 영업, 팀 커뮤니케이션을 하나의 운영 공간에 연결하는 모듈형 인터페이스 콘셉트입니다.",
+      "ru": "Концепция модульного интерфейса, объединяющего закупки, продажи и общение команды в одном рабочем пространстве."
+    },
+    "website": "https://tivo.rydermais.com/?utm_source=wellnas_portfolio",
+    "code": null,
+    "image": "/images/project-covers/tivo-background.svg",
+    "coverImage": "/images/project-covers/tivo-dashboard.webp",
+    "foregroundImage": "/images/project-foregrounds/tivo-devices.webp"
+  },
+  {
     "id": "singalong",
     "title": "SingAlong!",
     "description": {

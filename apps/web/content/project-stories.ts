@@ -32,8 +32,84 @@ const context = (pt: string, en: string): ProjectBlock => ({
 const approach = (title: EditorialText, pt: string, en: string): ProjectBlock => ({
   id: 'approach', type: 'text', title, paragraphs: [text(pt, en)],
 });
+const tivoText = (ptBR: string, ptPT: string, en: string, es: string, de: string, fr: string, ja: string, ko: string, ru: string): EditorialText => ({
+  'pt-BR': ptBR, 'pt-PT': ptPT, en, es, de, fr, 'ja-JP': ja, ko, ru,
+});
 
 export const projectStories: Partial<Record<string, ProjectStory>> = {
+  tivo: {
+    summary: tivoText(
+      'O Tivo reúne compras, vendas e comunicação de equipe em uma central de operações. Este estudo explora como a identidade Moduix pode dar forma a uma interface modular, consistente e pronta para crescer junto com o trabalho.',
+      'O Tivo reúne compras, vendas e comunicação de equipa numa central de operações. Este estudo explora como a identidade Moduix pode dar forma a uma interface modular, consistente e preparada para acompanhar o crescimento do trabalho.',
+      'Tivo brings purchasing, sales, and team communication into one operations workspace. This study explores how the Moduix identity can shape a modular, consistent interface that grows with the work.',
+      'Tivo reúne compras, ventas y comunicación de equipo en un espacio operativo. Este estudio explora cómo la identidad Moduix puede dar forma a una interfaz modular y coherente, preparada para crecer junto con el trabajo.',
+      'Tivo bündelt Einkauf, Vertrieb und Teamkommunikation in einem Arbeitsbereich. Diese Studie zeigt, wie die Moduix-Identität eine modulare, konsistente Oberfläche prägen kann, die mit den Arbeitsabläufen wächst.',
+      'Tivo réunit achats, ventes et communication d’équipe dans un même espace opérationnel. Cette étude explore comment l’identité Moduix peut donner forme à une interface modulaire et cohérente, pensée pour évoluer avec les usages.',
+      'Tivoは購買、営業、チーム内のコミュニケーションを一つの業務スペースにまとめます。この事例では、Moduixのアイデンティティを生かし、業務の成長に合わせて拡張できる一貫したモジュラー型インターフェースを探ります。',
+      'Tivo는 구매, 영업, 팀 커뮤니케이션을 하나의 운영 공간에 모읍니다. 이 사례에서는 Moduix 아이덴티티를 바탕으로 업무와 함께 확장할 수 있는 일관된 모듈형 인터페이스를 살펴봅니다.',
+      'Tivo объединяет закупки, продажи и общение команды в одном рабочем пространстве. В этом проекте исследуется, как айдентика Moduix помогает создать модульный и целостный интерфейс, который развивается вместе с рабочими процессами.',
+    ),
+    accent: '#4DB7AC',
+    category: tivoText('Interface de produto · Moduix', 'Interface de produto · Moduix', 'Product interface · Moduix', 'Interfaz de producto · Moduix', 'Produktinterface · Moduix', 'Interface produit · Moduix', 'プロダクトインターフェース · Moduix', '제품 인터페이스 · Moduix', 'Интерфейс продукта · Moduix'),
+    focus: ['Moduix', 'Design system', 'Multiempresa'],
+    blocks: [
+      {
+        id: 'workspace', type: 'feature',
+        title: tivoText('Um espaço para acompanhar o trabalho', 'Um espaço para acompanhar o trabalho', 'One place to follow the work', 'Un espacio para seguir el trabajo', 'Ein Ort für den Überblick über die Arbeit', 'Un espace pour suivre le travail', '業務の流れを見渡せるワークスペース', '업무 흐름을 한눈에 보는 공간', 'Пространство, где виден ход работы'),
+        paragraphs: [tivoText(
+          'O painel demonstrativo organiza solicitações de compra, oportunidades de venda e atualizações da equipe em módulos próximos. A leitura começa pelo que está em andamento e mantém o contexto acessível sem transformar tudo em uma única lista.',
+          'O painel demonstrativo organiza pedidos de compra, oportunidades de venda e atualizações da equipa em módulos próximos. A leitura começa pelo que está em curso e mantém o contexto acessível sem transformar tudo numa única lista.',
+          'The illustrative dashboard brings purchase requests, sales opportunities, and team updates into nearby modules. It starts with work in progress and keeps context close without turning everything into one long list.',
+          'El panel ilustrativo reúne solicitudes de compra, oportunidades de venta y novedades del equipo en módulos cercanos. Prioriza el trabajo en curso y mantiene el contexto a mano sin convertirlo todo en una sola lista.',
+          'Das illustrative Dashboard ordnet Einkaufsanfragen, Verkaufschancen und Team-Updates in benachbarten Modulen. Laufende Aufgaben stehen im Vordergrund, während ihr Kontext erhalten bleibt.',
+          'Le tableau de bord illustratif rassemble demandes d’achat, opportunités commerciales et actualités de l’équipe dans des modules voisins. Il met en avant le travail en cours tout en gardant son contexte visible.',
+          'このダッシュボードのコンセプトでは、購買依頼、営業機会、チームの更新情報を近接するモジュールに整理します。進行中の仕事を起点に、情報を単一の長いリストへ押し込まず、文脈も保ちます。',
+          '이 대시보드 콘셉트는 구매 요청, 영업 기회, 팀 업데이트를 가까운 모듈로 구성합니다. 진행 중인 업무를 중심에 두고 모든 정보를 긴 목록 하나로 합치지 않으면서 맥락을 유지합니다.',
+          'В демонстрационной панели заявки на закупку, возможности продаж и обновления команды собраны в соседних модулях. В центре внимания — текущая работа и её контекст, а не единый длинный список.',
+        )],
+        image: {
+          id: 'tivo-workspace', src: '/images/project-covers/tivo-dashboard.webp',
+          alt: tivoText('Painel conceitual do Tivo com solicitações de compra, oportunidades de venda e atividade da equipe.', 'Painel conceptual do Tivo com pedidos de compra, oportunidades de venda e atividade da equipa.', 'Tivo concept dashboard with purchase requests, sales opportunities, and team activity.', 'Panel conceptual de Tivo con solicitudes de compra, oportunidades de venta y actividad del equipo.', 'Konzeptionelles Tivo-Dashboard mit Einkaufsanfragen, Verkaufschancen und Teamaktivität.', 'Tableau de bord conceptuel de Tivo avec demandes d’achat, opportunités commerciales et activité de l’équipe.', '購買依頼、営業機会、チームの活動を表示するTivoのダッシュボードコンセプト。', '구매 요청, 영업 기회, 팀 활동을 보여 주는 Tivo 대시보드 콘셉트.', 'Концепция панели Tivo с заявками на закупку, возможностями продаж и активностью команды.'),
+          caption: tivoText('Conceito de interface para o espaço de operações.', 'Conceito de interface para o espaço de operações.', 'Interface concept for the operations workspace.', 'Concepto de interfaz para el espacio operativo.', 'Interfacekonzept für den Arbeitsbereich.', 'Concept d’interface pour l’espace opérationnel.', '業務スペースのインターフェースコンセプト。', '운영 공간을 위한 인터페이스 콘셉트.', 'Концепция интерфейса рабочего пространства.'),
+        },
+      },
+      {
+        id: 'mobile', type: 'feature',
+        title: tivoText('A mesma clareza em telas menores', 'A mesma clareza em ecrãs mais pequenos', 'The same clarity on smaller screens', 'La misma claridad en pantallas pequeñas', 'Dieselbe Klarheit auf kleineren Bildschirmen', 'La même clarté sur les petits écrans', '小さな画面でも変わらない分かりやすさ', '작은 화면에서도 유지되는 명확함', 'Та же ясность на небольшом экране'),
+        paragraphs: [tivoText(
+          'A composição mobile mantém à vista o seletor de espaço, os pedidos recentes e as atualizações da equipe. Os cartões condensam o necessário para uma consulta rápida sem reduzir os alvos de toque.',
+          'A composição mobile mantém visíveis o seletor de espaço, os pedidos recentes e as atualizações da equipa. Os cartões condensam o essencial para uma consulta rápida sem reduzir as áreas de toque.',
+          'The mobile layout keeps the workspace selector, recent requests, and team updates within reach. Cards condense the essentials for a quick check while preserving comfortable touch targets.',
+          'La composición móvil mantiene a mano el selector de espacio, las solicitudes recientes y las novedades del equipo. Las tarjetas condensan lo esencial para una consulta rápida y conservan áreas cómodas para tocar.',
+          'Das mobile Layout hält Arbeitsbereich, aktuelle Anfragen und Team-Updates griffbereit. Karten verdichten die wichtigsten Informationen und bewahren gut bedienbare Touch-Flächen.',
+          'La mise en page mobile garde à portée de main l’espace de travail, les demandes récentes et les actualités de l’équipe. Les cartes condensent l’essentiel tout en préservant des zones tactiles confortables.',
+          'モバイル表示では、ワークスペースの切り替え、最近の依頼、チームの更新情報にすぐアクセスできます。カードは要点を簡潔にまとめつつ、操作しやすいタッチ領域を保ちます。',
+          '모바일 레이아웃에서는 워크스페이스 선택, 최근 요청, 팀 업데이트를 쉽게 확인할 수 있습니다. 카드는 빠른 확인에 필요한 정보를 담으면서 터치하기 좋은 영역을 유지합니다.',
+          'В мобильной версии легко доступны выбор рабочего пространства, последние заявки и обновления команды. Карточки сокращают информацию до главного и сохраняют удобные области для касания.',
+        )],
+        image: {
+          id: 'tivo-mobile', src: '/images/project-foregrounds/tivo-devices.webp',
+          alt: tivoText('Conceito mobile do Tivo para consultar solicitações e atividade da equipe.', 'Conceito mobile do Tivo para consultar pedidos e atividade da equipa.', 'Tivo mobile concept for checking requests and team activity.', 'Concepto móvil de Tivo para consultar solicitudes y actividad del equipo.', 'Mobiles Tivo-Konzept zum Prüfen von Anfragen und Teamaktivitäten.', 'Concept mobile de Tivo pour consulter les demandes et l’activité de l’équipe.', '依頼とチームの活動を確認するTivoのモバイルコンセプト。', '요청과 팀 활동을 확인하는 Tivo 모바일 콘셉트.', 'Мобильная концепция Tivo для просмотра заявок и активности команды.'),
+          caption: tivoText('Exploração responsiva do mesmo sistema visual.', 'Exploração responsiva do mesmo sistema visual.', 'Responsive exploration of the same visual system.', 'Exploración adaptable del mismo sistema visual.', 'Responsive Umsetzung desselben visuellen Systems.', 'Déclinaison adaptative du même système visuel.', '同じビジュアルシステムのレスポンシブ展開。', '동일한 비주얼 시스템의 반응형 구성.', 'Адаптивная версия той же визуальной системы.'),
+        },
+      },
+      {
+        id: 'system', type: 'text',
+        title: tivoText('Uma linguagem para diferentes módulos', 'Uma linguagem para diferentes módulos', 'One language across modules', 'Un lenguaje para distintos módulos', 'Eine gemeinsame Sprache für verschiedene Module', 'Un langage commun à plusieurs modules', '異なるモジュールをつなぐデザイン言語', '여러 모듈을 잇는 디자인 언어', 'Единый язык для разных модулей'),
+        paragraphs: [tivoText(
+          'A referência combina a base navy e teal do Tivo com componentes reutilizáveis do Moduix. Hierarquia tipográfica, estados claros e superfícies consistentes ajudam áreas diferentes a parecer parte do mesmo produto. As telas deste case são mockups conceituais com dados de demonstração, não capturas da aplicação publicada.',
+          'A referência combina a base navy e teal do Tivo com componentes reutilizáveis do Moduix. Hierarquia tipográfica, estados claros e superfícies consistentes ajudam áreas diferentes a parecer parte do mesmo produto. Os ecrãs deste case são mockups conceptuais com dados de demonstração, não capturas da aplicação publicada.',
+          'The reference pairs Tivo’s navy and teal identity with reusable Moduix components. Clear type hierarchy, readable states, and consistent surfaces help different areas feel like one product. These screens are conceptual mockups with demo data, not captures of the published application.',
+          'La referencia combina la identidad navy y teal de Tivo con componentes reutilizables de Moduix. La jerarquía tipográfica, los estados claros y las superficies coherentes ayudan a que distintas áreas se sientan parte del mismo producto. Estas pantallas son mockups conceptuales con datos de demostración, no capturas de la aplicación publicada.',
+          'Die Referenz verbindet Tivos Navy- und Teal-Identität mit wiederverwendbaren Moduix-Komponenten. Typografische Hierarchie, klare Zustände und konsistente Flächen lassen unterschiedliche Bereiche als ein Produkt wirken. Diese Ansichten sind konzeptionelle Mockups mit Demodaten, keine Aufnahmen der veröffentlichten Anwendung.',
+          'La référence associe l’identité navy et teal de Tivo aux composants réutilisables de Moduix. Une hiérarchie typographique claire, des états lisibles et des surfaces cohérentes unifient les différents espaces. Ces écrans sont des maquettes conceptuelles avec des données de démonstration, et non des captures de l’application publiée.',
+          'この方向性は、Tivoのネイビーとティールのアイデンティティを、再利用可能なModuixコンポーネントと組み合わせています。明確な文字階層、読みやすい状態表示、一貫したサーフェスにより、異なる領域を一つの製品としてまとめます。掲載画面はデモデータを使ったコンセプトモックアップであり、公開アプリの実画面ではありません。',
+          '이 방향은 Tivo의 네이비와 틸 아이덴티티를 재사용 가능한 Moduix 컴포넌트와 결합합니다. 명확한 타이포그래피 계층, 읽기 쉬운 상태, 일관된 표면으로 서로 다른 영역을 하나의 제품처럼 보이게 합니다. 이 화면은 데모 데이터가 포함된 콘셉트 목업이며 공개된 애플리케이션의 실제 캡처가 아닙니다.',
+          'Визуальное направление сочетает фирменные оттенки navy и teal Tivo с повторно используемыми компонентами Moduix. Типографическая иерархия, понятные состояния и единообразные поверхности объединяют разные разделы в один продукт. Это концептуальные макеты с демонстрационными данными, а не снимки опубликованного приложения.',
+        )],
+      },
+    ],
+  },
   singalong: {
     summary: text('Escolha uma faixa, reúna os cantores e leve a letra para uma tela compartilhada. O SingAlong organiza a noite de karaokê da primeira música ao placar final.', 'Pick a track, gather the singers, and put the lyrics on a shared screen. SingAlong takes karaoke night from the first song to the final scoreboard.'),
     accent: '#f17e61',

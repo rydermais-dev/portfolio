@@ -39,6 +39,12 @@
       "clearFilters": "정점"
     },
     "home": {
+      "projectsTitle": "주요 프로젝트",
+      "featuredIntro": "제품, 인터페이스, 기술이 함께하는 개인 프로젝트입니다.",
+      "viewAllProjects": "모든 프로젝트 보기",
+      "previousFeatured": "이전 프로젝트",
+      "nextFeatured": "다음 프로젝트",
+      "visit": "방문하기",
       "greetings": "안녕하세요! 나는 <span> {name} </span>입니다",
       "description[0]": "{년} 년이 있고 현재 <span> {Occupation} </span> <span> 브라질 </span>에서 행동합니다.",
       "description[1]": "내 주요 기술은 <span> {profession1} </span> 및 <span> {profession2} </span>입니다.",
