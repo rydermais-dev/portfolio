@@ -1,5 +1,13 @@
 # Entregas para os agentes
 
+## Alertas e espaço de trabalho do admin
+
+O admin ocupa a altura dinâmica da viewport. A área principal rola independentemente do menu, mantendo a ação Sair disponível durante a edição. Em telas estreitas, a navegação permanece acima do conteúdo rolável.
+
+O sistema publica notificações com `cmsAlert(mensagem, tipo)`. Um único `CmsAlertObserver` observa o evento no navegador e renderiza os alertas fixos, com fechamento manual e anúncio acessível. Os tipos disponíveis são `success`, `error` e `info`.
+
+O cliente S3 usa endereçamento por caminho para o bucket do Railway. O aceite inclui upload, prévia e publicação no ambiente local, além de verificar gravação e remoção no bucket real durante a entrega.
+
 ## Área administrativa editorial
 
 A rota localizada `/{locale}/admin/` usa um shell independente do cabeçalho e rodapé públicos. A autenticação, a verificação Turnstile e as permissões da API continuam obrigatórias. A rota solicita `noindex` aos mecanismos de busca.

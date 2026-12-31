@@ -10,6 +10,7 @@ import TableRow from '@tiptap/extension-table-row';
 import TableHeader from '@tiptap/extension-table-header';
 import TableCell from '@tiptap/extension-table-cell';
 import { contentApi } from './editorial-live';
+import { cmsAlert } from './cms-alerts';
 
 type Media = { id: string; filename: string; url: string; preview_url: string };
 export function RichEditor({ value, onChange, token }: { value: string; onChange: (v: string) => void; token: string }) {
@@ -23,6 +24,7 @@ export function RichEditor({ value, onChange, token }: { value: string; onChange
   const [status,setStatus] = useState('');
   const [busy,setBusy] = useState(false);
   const [source,setSource] = useState(false);
+  const uploading = useRef(false);
   const uploadRef = useRef<(files: File[]) => void>(() => {});
   const editor = useEditor({
     immediatelyRender: false,
@@ -68,20 +70,33 @@ export function RichEditor({ value, onChange, token }: { value: string; onChange
     } catch (e) { setStatus(e instanceof Error ? e.message : 'Falha ao carregar.'); }
   }
   async function upload(files: File[]) {
-    setBusy(true); setStatus('');
+    if (uploading.current || !files.length) return;
+    uploading.current = true; setBusy(true); setStatus('Enviando e otimizando imagens…');
     try {
       for (const file of files) {
         if (file.size > 8 * 1024 * 1024) throw new Error('A imagem deve ter até 8 MB.');
-        const r = await fetch(contentApi + '/admin/media?filename=' + encodeURIComponent(file.name), {
-          method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/octet-stream' }, body: file
-        });
-        if (!r.ok) throw new Error(r.status === 400 ? 'Formato ou dimensões inválidos.' : 'Falha ao enviar a imagem.');
+        let r: Response;
+        try {
+          r = await fetch(contentApi + '/admin/media?filename=' + encodeURIComponent(file.name), {
+            method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/octet-stream' },
+            body: file, signal: AbortSignal.timeout(120000)
+          });
+        } catch { throw new Error('Não foi possível conectar ao serviço de imagens. Verifique a conexão e tente novamente.'); }
+        if (!r.ok) throw new Error(
+          r.status === 400 ? 'Formato ou dimensões inválidos. Use PNG, JPEG ou WebP estático.' :
+          r.status === 401 ? 'Sessão expirada. Entre novamente para enviar imagens.' :
+          r.status === 413 ? 'A imagem excede o limite de 8 MB.' :
+          r.status === 429 ? 'O serviço está processando outras imagens. Tente novamente em instantes.' :
+          r.status === 503 ? 'O armazenamento está indisponível. Tente novamente em instantes.' :
+          'Falha ao enviar a imagem (HTTP ' + r.status + ').');
         const m: Media = await r.json(); remember([m]); setMedia(old => [m, ...old.filter(x => x.id !== m.id)]);
         editor?.chain().focus().setImage({ src: m.url, alt: file.name.replace(/\.[^.]+$/, '') }).run();
       }
-      setStatus('Imagem otimizada e adicionada.');
-    } catch (e) { setStatus(e instanceof Error ? e.message : 'Falha ao enviar.'); }
-    finally { setBusy(false); if (fileInput.current) fileInput.current.value = ''; }
+      setStatus(''); cmsAlert('Imagem otimizada e adicionada.', 'success');
+    } catch (e) {
+      setStatus(''); cmsAlert(e instanceof Error ? e.message : 'Falha ao enviar.', 'error');
+    }
+    finally { uploading.current = false; setBusy(false); if (fileInput.current) fileInput.current.value = ''; }
   }
   uploadRef.current = files => { void upload(files); };
   useEffect(() => { if (editor) void loadPreviews(); async function loadPreviews() {

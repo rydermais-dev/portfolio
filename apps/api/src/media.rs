@@ -62,7 +62,7 @@ fn store() -> Result<impl ObjectStore + Signer, Error> {
         .with_region(var("MEDIA_REGION")?)
         .with_access_key_id(var("MEDIA_ACCESS_KEY")?)
         .with_secret_access_key(var("MEDIA_SECRET_KEY")?)
-        .with_virtual_hosted_style_request(true)
+        .with_virtual_hosted_style_request(false)
         .build()
         .map_err(|_| UNAVAILABLE)
 }

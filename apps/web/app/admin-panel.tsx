@@ -7,6 +7,7 @@ import { Icon } from './material-icon';
 import { Turnstile } from './turnstile';
 import { RichEditor } from './rich-editor';
 import { TranslationDialog } from './translation-dialog';
+import { CmsAlertObserver, cmsAlert } from './cms-alerts';
 
 
 const locales: Locale[] = ['pt-BR','pt-PT','en','es','de','fr','ja-JP','ko','ru'];
@@ -14,6 +15,10 @@ const blank = (): PostText => ({ title: '', description: '', body: '' });
 const emptyPost = (): EditorialPost => ({ slug: '', published: false, translations: { 'pt-BR': blank() } });
 
 export function AdminPanel() {
+  return <><AdminWorkspace /><CmsAlertObserver /></>;
+}
+
+function AdminWorkspace() {
   const [view, setView] = useState<'posts' | 'editor' | 'settings'>('posts');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -63,7 +68,9 @@ export function AdminPanel() {
   }
   async function run(action: () => Promise<void>) {
     setBusy(true); setMessage('');
-    try { await action(); } catch (error) { setMessage(error instanceof Error ? error.message : 'Falha na operação.'); }
+    try { await action(); } catch (error) {
+      cmsAlert(error instanceof Error ? error.message : 'Falha na operação.', 'error');
+    }
     finally { setBusy(false); }
   }
   async function reload(session = token) { setPosts(await request('/admin/posts', 'GET', undefined, session)); }
@@ -104,7 +111,7 @@ export function AdminPanel() {
     }
     await request(existing ? '/admin/posts/' + encodeURIComponent(post.slug) : '/admin/posts', existing ? 'PUT' : 'POST', post);
     localStorage.removeItem('portfolio-public-posts-v1');
-    setExisting(true); setDirty(false); await reload(); setMessage('Post salvo.');
+    setExisting(true); setDirty(false); await reload(); cmsAlert('Post salvo.', 'success');
   }
   const visible = posts.filter(p =>
     (filter === 'all' || p.published === (filter === 'published')) &&
@@ -197,7 +204,7 @@ export function AdminPanel() {
           }} />}
       </div>}
       {view === 'settings' && <form className="cms-box" onSubmit={e => { e.preventDefault(); void run(async () => {
-        await request('/admin/token', 'PUT', { token: aiToken }); setAiToken(''); setMessage('Token armazenado.');
+        await request('/admin/token', 'PUT', { token: aiToken }); setAiToken(''); cmsAlert('Token armazenado.', 'success');
       }); }}>
         <h2>Integração DeepSeek</h2>
         <p>Use a chave da API para gerar traduções a partir do texto em português do Brasil.</p>
