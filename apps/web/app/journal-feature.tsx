@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Icon } from './material-icon';
-import type { ReactNode } from 'react';
+import { JournalArtwork } from './journal-artwork';
 
 export function PostCover({ url, eager = false, onError }: { url?: string; eager?: boolean; onError?: () => void }) {
   if (!url) return null;
@@ -11,75 +11,65 @@ export function PostCover({ url, eager = false, onError }: { url?: string; eager
   const sizes = match ? [480,960,1600].filter(n => n <= Number(match[2])) : [];
   return <div className="post-cover">
     <img className="post-cover-image" src={url} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={onError}
-    srcSet={match ? sizes.map(n => match[1] + '/' + n + ' ' + n + 'w').join(', ') : undefined}
-    sizes="(max-width: 700px) 92vw, 45vw" /></div>;
+      srcSet={match ? sizes.map(n => match[1] + '/' + n + ' ' + n + 'w').join(', ') : undefined}
+      sizes="(max-width: 700px) 92vw, 45vw" />
+  </div>;
+}
+
+function artworkSeed(href: string) {
+  const url = new URL(href, 'https://portfolio.invalid');
+  return url.searchParams.get('slug') || url.pathname.split('/').filter(Boolean).at(-1) || href;
+}
+
+function JournalMedia({ cover, seed, eager = false }: { cover?: string; seed: string; eager?: boolean }) {
+  const [failed, setFailed] = useState<string>();
+  return cover && failed !== cover
+    ? <PostCover url={cover} eager={eager} onError={() => setFailed(cover)} />
+    : <JournalArtwork seed={seed} />;
 }
 
 export function JournalFeature({ title, description, href, label, meta, cover, reactions }: {
   title: string; description: string; href: string; label: string; meta?: string; cover?: string; reactions?: ReactNode;
 }) {
-  const [failed, setFailed] = useState<string>();
-  const visible = Boolean(cover && failed !== cover);
-  return <article className={'journal-feature' + (visible ? ' journal-feature--cover' : ' journal-feature--text')}>
-    {visible && <Link href={href} className="journal-feature-media" tabIndex={-1} aria-hidden="true"><PostCover url={cover} eager onError={() => setFailed(cover)} /></Link>}
+  return <article className="journal-feature journal-feature--editorial">
+    <Link href={href} className="journal-feature-media" tabIndex={-1} aria-hidden="true"><JournalMedia cover={cover} seed={artworkSeed(href)} eager /></Link>
     <div className="journal-feature-copy">
-      {visible && meta && <p className="journal-meta">{meta}</p>}
+      {meta && <p className="journal-meta">{meta}</p>}
       <h2><Link href={href}>{title}</Link></h2>
-      <p>{description}</p>
-    {visible && reactions}
-      {visible && <Link className="ui-button ui-button--outline" href={href}>{label} <Icon name="arrow_outward" /></Link>}
+      <p className="journal-feature-description">{description}</p>
+      <div className="journal-feature-actions">
+        <Link className="ui-button ui-button--outline" href={href}>{label} <Icon name="arrow_outward" /></Link>
+        {reactions}
+      </div>
     </div>
-
   </article>;
 }
 
-export function JournalCard({ title, description, href, cover, meta, reactions, onCoverError }: {
-  title: string; description: string; href: string; cover?: string; meta?: string; reactions?: ReactNode; onCoverError?: () => void;
+export function JournalCard({ title, description, href, cover, meta, reactions }: {
+  title: string; description: string; href: string; cover?: string; meta?: string; reactions?: ReactNode;
 }) {
-  const [failed, setFailed] = useState<string>();
-  const visible = Boolean(cover && failed !== cover);
-  return <article className={'journal-card' + (visible ? ' journal-card--cover' : ' journal-card--text')}>
-    {visible && <Link className="journal-card-media" href={href} tabIndex={-1} aria-hidden="true"><PostCover url={cover} onError={() => { setFailed(cover); onCoverError?.(); }} /></Link>}
+  return <article className="journal-card journal-card--editorial">
+    <Link className="journal-card-media" href={href} tabIndex={-1} aria-hidden="true"><JournalMedia cover={cover} seed={artworkSeed(href)} /></Link>
     <div className="journal-card-copy">
-      {visible && meta && <p className="journal-meta">{meta}</p>}
+      {meta && <p className="journal-meta">{meta}</p>}
       <h3><Link href={href}>{title}</Link></h3>
-      <p>{description}</p>
-      {visible && reactions}
+      <p className="journal-card-description">{description}</p>
+      {reactions}
     </div>
   </article>;
 }
 
 type ArchiveEntry = { title: string; description: string; href: string; cover?: string; meta?: string; reactions?: ReactNode; lang?: string };
-
 export function JournalArchive({ entries }: { entries: ArchiveEntry[] }) {
-  const [failed, setFailed] = useState<Set<string>>(() => new Set());
-  const groups: ArchiveEntry[][] = [];
-  for (const original of entries) {
-    const entry = original.cover && failed.has(original.cover) ? { ...original, cover:undefined } : original;
-    const last = groups[groups.length - 1];
-    if (last && Boolean(last[0].cover) === Boolean(entry.cover)) last.push(entry);
-    else groups.push([entry]);
-  }
-  return <div className="journal-archive">{groups.map(group =>
-    <div key={group[0].href} className={'journal-archive-group ' + (group[0].cover ? 'journal-archive-group--media' : 'journal-archive-group--text') + (groups.length > 1 && group.length === 1 && group[0].cover ? ' journal-archive-group--single' : '')}>
-      {group.map(({ lang, ...entry }) => <div key={entry.href} lang={lang} className="journal-archive-item"><JournalCard {...entry}
-        onCoverError={() => { const url = entry.cover; if (url) setFailed(previous => new Set(previous).add(url)); }} /></div>)}
-    </div>)}
-  </div>;
+  return <div className="journal-archive">{entries.map(({ lang, ...entry }) =>
+    <div key={entry.href} lang={lang} className="journal-archive-item"><JournalCard {...entry} /></div>
+  )}</div>;
 }
 
-export function JournalMasthead({ title, description }: { title: string; description: string }) {
-  return (
-    <header className="journal-masthead journal-masthead--illustrated">
-      <div>
-        <h1>{title}</h1>
-        <p>{description}</p>
-      </div>
-      <div className="journal-feature-art" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
-    </header>
-  );
+export function JournalMasthead({ title, description, label }: { title: string; description: string; label: string }) {
+  return <header className="journal-masthead journal-masthead--editorial">
+    <div className="journal-section-label"><Icon name="auto_stories" /> {label}</div>
+    <h1>{title}</h1>
+    <p>{description}</p>
+  </header>;
 }

@@ -18,6 +18,8 @@ import '../editorial-design.css';
 import '../blog-covers.css';
 import '../article-reading.css';
 import '../blog-editorial-layout.css';
+import '../interaction-performance.css';
+import '../reaction-polish.css';
 import '../hero-review.css';
 import '../admin-workspace.css';
 import '../site-frame.css';

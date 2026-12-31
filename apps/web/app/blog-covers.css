@@ -49,7 +49,7 @@
   border-radius:999px; border:1px solid var(--line); background:var(--soft);
   color:var(--muted); font-size:.8rem; font-variant-numeric:tabular-nums;
 }
-.reaction-summary i { display:flex; color:var(--accent); }
+.reaction-summary i { display:flex; }
 .reaction-summary svg { width:15px; height:15px; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
 .post-reactions {

@@ -2088,3 +2088,13 @@ body:has(.cert-dialog[open]) { overflow:hidden; }
   .cert-hero-sheet { left:12%; width:min(76%,310px); height:78%; }
 }
 @media(prefers-reduced-motion:reduce) { .cert-hero-sheet { transition:none; } }
+
+/* Keep the closed drawer and header within the viewport at high zoom. */
+.mobile-menu-layer { overflow:clip; }
+@media(max-width:280px) {
+  .header { padding-inline:4px; }
+  .nav { padding-inline:6px; gap:4px; }
+  .nav .nav-brand-group,.nav .tools { gap:4px; }
+  .nav .brand { font-size:1.15rem; }
+  .nav .mobile-menu-toggle,.nav .theme,.nav .language { width:34px; min-width:34px; height:34px; min-height:34px; padding:0; }
+}

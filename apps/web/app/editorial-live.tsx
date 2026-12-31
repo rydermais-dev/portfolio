@@ -78,7 +78,7 @@ export function LiveArticle({ locale, slug, children }: { locale: Locale; slug?:
   if (posts === undefined) return <BlogSkeleton />;
   if (!copy) return children || <p><Link href={'/' + locale + '/blog/'}>← Blog</Link></p>;
   return <article className="article journal-article">
-    <ArticleOpening cover={post?.cover_url} backHref={'/' + locale + '/blog/'} backLabel={translate(locale, "menu.blog")}
+    <ArticleOpening artworkSeed={post?.slug} cover={post?.cover_url} backHref={'/' + locale + '/blog/'} backLabel={translate(locale, "menu.blog")}
       title={copy.title} summary={copy.description === copy.body.trim().split(/\n\s*\n/)[0]?.trim() ? undefined : copy.description}
       meta={<>Wellington do Nascimento · {Math.max(1, Math.ceil(copy.body.trim().split(/\s+/).length / 220))} {editorial(locale)[12]}</>} />
     <div className="article-prose"><Markdown skipHtml remarkPlugins={[remarkGfm]} components={{ img: ({src,alt}) => {

@@ -2,11 +2,15 @@
 
 ## Capas e reações
 
-O editor aceita capas por upload, área de transferência ou seleção de imagens da biblioteca e do próprio post. Nos cards do blog, a imagem ocupa a parte superior com desfoque e um gradiente que se dissolve atrás do texto. A capa do artigo mantém a apresentação 3:2. Posts sem capa usam cartões de texto. A API valida a referência da mídia e mantém o vínculo com o post para preservar arquivos publicados.
+O editor aceita capas por upload, área de transferência ou seleção de imagens da biblioteca e do próprio post. Os cards usam capas 3:2 e ilustrações vetoriais decorativas quando a capa está ausente ou indisponível. A abertura do artigo usa uma cópia desfocada da capa real como fundo. A API valida a referência da mídia e mantém o vínculo com o post para preservar arquivos publicados.
 
-Cada navegador recebe um identificador aleatório persistido no armazenamento local. O banco mantém uma reação por identificador e notícia. O leitor pode trocar sua reação na página do artigo. A listagem mostra as três reações mais frequentes e suas contagens. Limpar o armazenamento ou usar outro navegador gera uma nova identificação.
+Cada navegador recebe um identificador aleatório persistido no armazenamento local. O banco mantém uma reação por identificador e notícia. O leitor pode trocar sua reação na página do artigo. Todos os cards mostram até três ícones das reações mais frequentes e o total, inclusive zero. A bandeja se ancora no centro do botão e se ajusta nas bordas da viewport. O controle no artigo não tem caixa externa. Limpar o armazenamento ou usar outro navegador gera uma nova identificação.
 
-A bandeja de reações abre ao passar o mouse, clicar ou tocar. O toque prolongado permite deslizar até uma reação e soltar para selecionar. A interface oferece Gostei, Amei, Divertido e Surpreendente. Reações anteriores continuam preservadas no banco.
+A bandeja de reações abre ao passar o mouse, clicar ou tocar. O toque prolongado permite deslizar até uma reação e soltar para selecionar. A interface oferece Gostei, Amei, Genial, Útil, Inspirador, Empolgante, Divertido, Surpreendente e Curioso. A abertura e o fechamento usam escala e opacidade, respeitando a preferência por movimento reduzido. Em telas estreitas, a bandeja distribui as opções em linhas com alvos de toque de 44 px. Reações anteriores continuam preservadas no banco. Aplicar a migração 0008 e atualizar a API antes de publicar o novo frontend.
+
+O resumo agrupa até três ícones coloridos e exibe o total ao lado do botão. A legenda da opção ativa aparece acima da bandeja. Em zoom elevado, a grade redistribui as opções em mais linhas para preservar os alvos de toque. A revisão visual cobre os temas claro e escuro, teclado, toque e larguras estreitas. As gravações de teste devem ser simuladas para preservar as reações publicadas.
+
+As ilustrações ficam em `apps/web/public/images/reactions`, com `viewBox` quadrado de 32 unidades e fundo transparente. A bandeja e o resumo reutilizam os mesmos SVGs. As sete expressões usam rostos dourados com detalhes próprios. Like e Love mantêm seus símbolos sobre círculos coloridos pelo CSS. O navegador pré-carrega as ilustrações ao abrir um artigo.
 
 O voto exige validação do Turnstile no servidor com a ação `post_reaction`, além de limites por endereço e globais. Configure um widget Cloudflare no modo Managed para permitir interação quando solicitada. O build usa `NEXT_PUBLIC_REACTIONS_TURNSTILE_SITE_KEY`, com alternativa para a chave pública do login. A API usa `REACTIONS_TURNSTILE_SECRET_KEY`, com alternativa para `TURNSTILE_SECRET_KEY`, e valida `TURNSTILE_HOSTNAME`. As chaves pública e secreta devem pertencer ao mesmo widget.
 

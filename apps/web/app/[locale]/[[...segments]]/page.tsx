@@ -10,6 +10,7 @@ import { AboutRedirect } from '../../about-redirect';
 import { LiveBlog, LiveArticle } from '../../editorial-live';
 import { JournalFeature, JournalMasthead, JournalArchive } from '../../journal-feature';
 import { ArticleOpening } from '../../article-opening';
+import { ReactionSummary } from '../../post-reactions';
 import { AdminPanel } from '../../admin-panel';
 import type { Metadata } from 'next';
 import Markdown from 'react-markdown';
@@ -170,20 +171,21 @@ export default async function Page({ params }: Props) {
     {section === 'projects' && <><header className="projects-masthead"><div><h1>{heading}</h1><p className="editorial-lead">{e[19]}</p></div><div className="projects-masthead-art" aria-hidden="true"><i /><i /><i /></div></header><div className="cards">{projects.map((project) => <ProjectCard key={project.id} project={project} locale={locale} visitLabel={t('html.home.visit')} />)}</div></>}
     {section === 'certifications' && <CertificateGallery locale={locale} />}
     {section === 'blog' && !slug && <>
-      <JournalMasthead title={e[5]} description={e[6]} />
+      <JournalMasthead title={e[5]} description={e[6]} label={t('menu.blog')} />
       <LiveBlog locale={locale}><>
       {featuredPost && <JournalFeature title={featuredPost.title} description={featuredPost.description}
         href={path('/blog/' + featuredPost.slug)} label={e[8]}
+        reactions={<ReactionSummary locale={locale} />}
         meta={date.format(new Date(featuredPost.date)) + ' · ' + readingMinutes(featuredPost.body) + ' ' + e[12]} />}
       {archivePosts.length > 0 && <div className="journal-heading"><h2>{e[7]}</h2></div>}
-      <JournalArchive entries={archivePosts.map(post => ({ title:post.title, description:post.description, href:path('/blog/' + post.slug) }))} />
+      <JournalArchive entries={archivePosts.map(post => ({ title:post.title, description:post.description, href:path('/blog/' + post.slug), meta:date.format(new Date(post.date)) + ' · ' + readingMinutes(post.body) + ' ' + e[12], reactions:<ReactionSummary locale={locale} /> }))} />
       </></LiveBlog>
       <News />
       <div className="journal-follow"><div><h2>{e[9]}</h2><p>{e[10]}</p></div><a className="ui-button ui-button--light" href={linkedIn}>{e[11]} <Icon name="arrow_outward" /></a></div>
     </>}
     {section === 'blog' && slug && localizedPosts.filter((post) => post.slug === slug).map((post) =>
       <LiveArticle locale={locale} slug={post.slug} key={post.slug}><article className="article journal-article">
-        <ArticleOpening backHref={path('/blog')} backLabel={t('menu.blog')} title={post.title}
+        <ArticleOpening artworkSeed={post.slug} backHref={path('/blog')} backLabel={t('menu.blog')} title={post.title}
           summary={post.description === post.body.trim().split(/\n\s*\n/)[0]?.trim() ? undefined : post.description}
           meta={<>Wellington do Nascimento · <time dateTime={post.date}>{date.format(new Date(post.date))}</time> · {readingMinutes(post.body)} {e[12]}</>} />
         <div className="article-prose"><Markdown skipHtml remarkPlugins={[remarkGfm]} components={{

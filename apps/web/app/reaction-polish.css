@@ -1,0 +1,84 @@
+/* Reaction artwork, compact summaries and the animated picker. */
+.reaction-bubble {
+  box-shadow:inset 0 1px 2px #ffffff75,inset 0 -2px 3px #0002,0 2px 5px #17132d30;
+}
+.reaction-bubble .reaction-art {
+  display:block; width:78%; height:78%; max-width:none; border-radius:0;
+  object-fit:contain; pointer-events:none;
+}
+.reaction-like { background:linear-gradient(145deg,#55b3ff,#1764e8); color:#fff; }
+.reaction-love { background:linear-gradient(145deg,#ff829c,#df2855); color:#fff; }
+.reaction-brilliant { background:linear-gradient(145deg,#ffeaa0,#f5ac27); color:#59320a; }
+.reaction-useful { background:linear-gradient(145deg,#6dddc5,#168c79); color:#fff; }
+.reaction-insightful { background:linear-gradient(145deg,#c49bff,#7442d1); color:#fff; }
+.reaction-exciting { background:linear-gradient(145deg,#ffad82,#e95b47); color:#fff; }
+.reaction-laugh,.reaction-wow { background:linear-gradient(145deg,#ffe699,#f7ad32); color:#613713; }
+.reaction-curious { background:linear-gradient(145deg,#8fd9f1,#3487ba); color:#103d59; }
+.reaction-bubble:is(.reaction-brilliant,.reaction-useful,.reaction-insightful,.reaction-exciting,.reaction-laugh,.reaction-wow,.reaction-curious) {
+  background:none; box-shadow:none;
+}
+.reaction-bubble:is(.reaction-brilliant,.reaction-useful,.reaction-insightful,.reaction-exciting,.reaction-laugh,.reaction-wow,.reaction-curious) .reaction-art {
+  width:100%; height:100%;
+}
+.reaction-summary { display:flex; align-items:center; gap:7px; margin-top:8px; }
+.reaction-summary .reaction-stack,.reaction-summary .reaction-total {
+  display:inline-flex; align-items:center; padding:0; border:0; background:none; color:var(--muted); font-size:.85rem;
+}
+.reaction-summary .reaction-stack .reaction-bubble { display:grid; place-items:center; width:23px; height:23px; border:2px solid var(--background); box-shadow:none; }
+.reaction-stack .reaction-bubble + .reaction-bubble { margin-left:-5px; }
+.reaction-stack .reaction-bubble svg { width:13px; height:13px; }
+.reaction-stack .reaction-bubble .reaction-art { width:82%; height:82%; }
+.reaction-stack .reaction-bubble:is(.reaction-brilliant,.reaction-useful,.reaction-insightful,.reaction-exciting,.reaction-laugh,.reaction-wow,.reaction-curious) .reaction-art { width:100%; height:100%; }
+.reaction-summary .reaction-total { font-variant-numeric:tabular-nums; }
+.journal-article > .post-reactions {
+  width:fit-content; max-width:100%; display:flex; align-items:center; flex-wrap:wrap;
+  gap:12px; padding:8px 12px; background:var(--glass); box-shadow:none;
+}
+.journal-article > .post-reactions:has(.reaction-picker) { padding:8px 12px; }
+.journal-article > .post-reactions .reaction-summary { margin:0; }
+.reaction-tray-label {
+  position:absolute; bottom:calc(100% - 8px); left:50%; transform:translateX(-50%);
+  padding:5px 10px; border-radius:999px; background:var(--ink); color:var(--background);
+  font-size:13px; font-weight:650; line-height:1.3; white-space:nowrap; pointer-events:none;
+  box-shadow:0 3px 10px #0003;
+}
+.reaction-popover {
+  visibility:hidden; opacity:0; pointer-events:none;
+  transition:opacity .16s ease-in,visibility 0s linear .16s;
+}
+.reaction-popover .reaction-options {
+  animation:none; gap:2px; padding:6px 8px;
+  transform:translateY(5px) scale(.86); transform-origin:bottom left;
+  transition:transform .16s cubic-bezier(.4,0,1,1);
+  box-shadow:0 10px 30px #17132d38,0 2px 6px #17132d20;
+}
+.reaction-popover.is-open { visibility:visible; opacity:1; pointer-events:auto; transition:opacity .2s ease-out,visibility 0s; }
+.reaction-popover.is-open .reaction-options { transform:translateY(0) scale(1); transition:transform .23s cubic-bezier(.2,.85,.3,1.12); }
+.reaction-popover .reaction-options button { width:42px; height:44px; }
+.reaction-popover .reaction-bubble { width:34px; height:34px; }
+.reaction-popover .reaction-options button:is(:hover,:focus-visible,.reaction-active) .reaction-bubble { transform:translateY(-7px) scale(1.23); }
+.reaction-popover .reaction-options button[aria-pressed=true] .reaction-bubble { outline:2px solid var(--accent); outline-offset:2px; }
+@media(max-width:600px) {
+  .reaction-popover { width:min(244px,calc(100vw - 64px)); max-width:none; }
+  .reaction-popover .reaction-options { display:grid; width:100%; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:2px; border-radius:24px; padding:6px; }
+  .reaction-popover .reaction-options button { width:100%; min-width:44px; height:44px; }
+  .reaction-popover .reaction-options button:is(:hover,:focus-visible,.reaction-active) .reaction-bubble { transform:scale(1.15); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .reaction-popover,.reaction-popover .reaction-options { transition:none; transform:none; }
+  .reaction-popover .reaction-options button:is(:hover,:focus-visible,.reaction-active) .reaction-bubble { transform:none; }
+}
+
+/* Keep the picker centered on its trigger, with a viewport-safe offset at the edges. */
+.reaction-popover {
+  left:calc(50% + var(--reaction-shift, 0px));
+  transform:translateX(-50%);
+  max-width:calc(100vw - 24px);
+}
+.reaction-popover .reaction-options { transform-origin:bottom center; }
+.journal-article > .post-reactions:has(.reaction-picker) {
+  width:fit-content; max-width:100%; margin-top:32px; padding:0;
+  border:0; border-radius:0; background:none; box-shadow:none;
+}
+.reaction-summary .reaction-empty { width:20px; height:20px; color:var(--muted); }
+

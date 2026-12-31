@@ -11,7 +11,17 @@ use sqlx::PgPool;
 use std::{collections::BTreeMap, env, net::IpAddr};
 
 type Error = StatusCode;
-const KINDS: [&str; 7] = ["like", "useful", "insightful", "exciting", "love", "laugh", "wow"];
+const KINDS: [&str; 9] = [
+    "like",
+    "useful",
+    "insightful",
+    "exciting",
+    "love",
+    "laugh",
+    "wow",
+    "brilliant",
+    "curious",
+];
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

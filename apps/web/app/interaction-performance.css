@@ -1,0 +1,50 @@
+/* Static depth maps keep the portrait lighting on composited layers. */
+.home-hero-portrait-lighting { overflow:hidden; }
+.home-hero-portrait-lighting::after { content:none; }
+.home-hero-portrait-lighting .portrait-light-map,
+.home-hero-portrait-lighting .portrait-light-spot {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+  opacity:0; mask:none; object-fit:fill; border-radius:0;
+}
+.home-hero-portrait-lighting .portrait-light-spot {
+  background:radial-gradient(ellipse 38% 38% at center,#fff 0%,#fff6 40%,transparent 100%);
+  transform:translate(calc(var(--reveal-x,50%) - 50%),calc(var(--reveal-y,50%) - 50%));
+}
+.home-hero-portrait-figure.reveal-active .portrait-light-spot { opacity:calc(var(--reveal-strength,0) * .26); }
+.home-hero-portrait-figure.reveal-active .portrait-light-map--left { opacity:calc(var(--reveal-strength,0) * var(--portrait-light-left,0) * 1.4); }
+.home-hero-portrait-figure.reveal-active .portrait-light-map--right { opacity:calc(var(--reveal-strength,0) * var(--portrait-light-right,0) * 1.4); }
+.home-hero-portrait-figure.reveal-active .portrait-light-map--top { opacity:calc(var(--reveal-strength,0) * var(--portrait-light-top,0) * 1.4); }
+.home-hero-portrait-figure.reveal-active .portrait-light-map--bottom { opacity:calc(var(--reveal-strength,0) * var(--portrait-light-bottom,0) * 1.4); }
+
+/* Preserve the filled button in every pointer state. */
+:is(.ui-button--primary,.home-hero-actions .ui-button--light) {
+  position:relative; isolation:isolate; overflow:hidden;
+  background-color:#4932b5;
+  background-image:linear-gradient(145deg,#684bd9,#4932b5) !important;
+  color:#fff !important;
+}
+:is(.ui-button--primary,.home-hero-actions .ui-button--light)::before {
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none;
+  background:radial-gradient(105px circle at var(--reveal-x,50%) var(--reveal-y,50%),#ffffff42,transparent 85%);
+  opacity:0; transition:opacity .18s ease;
+}
+:is(.ui-button--primary,.home-hero-actions .ui-button--light).reveal-active::before { opacity:var(--reveal-strength,0); }
+:is(.ui-button--primary,.home-hero-actions .ui-button--light):hover:not(.reveal-active)::before { opacity:.35; }
+:is(.ui-button--primary,.home-hero-actions .ui-button--light).reveal-active {
+  box-shadow:inset 0 1px 2px #ffffff66,0 8px 22px #5444bc38;
+}
+@media(prefers-reduced-motion:reduce) { .home-hero-portrait-lighting .portrait-light-map { opacity:0 !important; } }
+
+.reaction-neutral { color:var(--ink); background:var(--surface); box-shadow:none; border:1px solid var(--line); }
+.journal-text-link { display:block; color:inherit; text-decoration:none; border-radius:8px; }
+.journal-text-link:hover :is(h2,h3),.journal-text-link:focus-visible :is(h2,h3) { text-decoration:underline; text-underline-offset:.18em; }
+.journal-text-link:focus-visible { outline:2px solid var(--accent); outline-offset:5px; }
+.journal-text-link h3 { color:var(--ink); }
+.reaction-popover .reaction-options { gap:1px; }
+.reaction-popover .reaction-options button { width:38px; height:42px; }
+.reaction-popover .reaction-bubble { width:32px; height:32px; }
+@media(max-width:420px) {
+  .reaction-popover .reaction-options { gap:0; padding:4px; }
+  .reaction-popover .reaction-options button { width:36px; height:42px; }
+  .journal-article .article-prose pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+}

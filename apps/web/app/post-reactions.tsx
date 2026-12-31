@@ -1,35 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Locale } from '../content';
 import { contentApi } from './editorial-live';
 
-const kinds = ['like','useful','insightful','exciting','love','laugh','wow'] as const;
+const kinds = ['like','useful','insightful','exciting','love','laugh','wow','brilliant','curious'] as const;
 type Kind = typeof kinds[number];
+const trayKinds: Kind[] = ['like','love','brilliant','useful','insightful','exciting','laugh','wow','curious'];
 type Counts = Record<string, number>;
 type ReactionState = { counts: Counts; kind: Kind | null };
-const paths: Record<Kind, string> = {
-  love:'M20.8 8.6c0 4.1-5.8 8.5-8.8 10.4-3-1.9-8.8-6.3-8.8-10.4a4.6 4.6 0 0 1 8.8-1.8 4.6 4.6 0 0 1 8.8 1.8Z',
-  laugh:'M5 9l3-2 3 2m3 0 3-2 3 2M6 13c1 7 11 8 13 0Z',
-  wow:'M8 8v2m8-2v2M9 16c0-5 6-5 6 0s-6 5-6 0Z',
-  like:'M3 10h4v11H3zM9 10l5-7c1-1 3 0 3 2l-1 5h4c2 0 3 2 2 4l-2 6c0 1-1 1-2 1H9z',
-  useful:'M9 18h6m-5 3h4m-5-6c0-2.2-3-3.5-3-7a6 6 0 0 1 12 0c0 3.5-3 4.8-3 7Z',
-  insightful:'M12 2 14.5 8.5 21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5Z',
-  exciting:'M14 4c3-1.4 5.2-1 6-1 .1 1 .4 3.4-1 6-1.8 3.8-5.3 6.3-8.5 8l-4.5-4.5C7.7 9.3 10.2 5.8 14 4Zm-7.5 9L3 14l3 2m4.5 1L9 21l4-3m2-9 2 2'
-};
 function ReactionIcon({ kind }: { kind: Kind }) {
-  if (kind === 'laugh' || kind === 'wow') return <svg viewBox="0 0 24 24" aria-hidden="true">
-    {kind === 'laugh' ? <>
-      <path d="m4 8 3 2-3 2m16-4-3 2 3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M5 14q7 3 14 0c-1 9-13 9-14 0" fill="currentColor" />
-      <path d="M8 19q4-3 8 0c-2 2-6 2-8 0" fill="#ed6672" />
-    </> : <>
-      <ellipse cx="7.5" cy="8" rx="1.7" ry="2.6" fill="currentColor" />
-      <ellipse cx="16.5" cy="8" rx="1.7" ry="2.6" fill="currentColor" />
-      <ellipse cx="12" cy="17" rx="3.5" ry="4.5" fill="currentColor" />
-    </>}
-  </svg>;
-  return <svg viewBox="0 0 24 24" fill={kind === 'like' || kind === 'love' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[kind]} /></svg>;
+  return <img className="reaction-art" src={'/images/reactions/' + kind + '.svg'} width="32" height="32" alt="" aria-hidden="true" draggable={false} />;
 }
 const labels: Record<Locale, string[]> = {
   'pt-BR':['Gostei','Útil','Inspirador','Empolgante','Reaja ao artigo','Verificando…','Verificação de segurança','Cancelar','Não foi possível registrar sua reação. Tente novamente.'],
@@ -48,7 +29,16 @@ const expressiveLabels: Record<Locale, string[]> = {
   de:['Liebe es','Lustig','Wow'], fr:['J’adore','Drôle','Waouh'],
   'ja-JP':['大好き','面白い','びっくり'], ko:['최고예요','재미있어요','놀라워요'], ru:['Люблю','Смешно','Удивительно']
 };
+const reactLabels: Record<Locale, string> = {
+  'pt-BR':'Reagir', 'pt-PT':'Reagir', en:'React', es:'Reaccionar', de:'Reagieren', fr:'Réagir',
+  'ja-JP':'リアクション', ko:'반응하기', ru:'Реагировать'
+};
+const addedLabels: Record<Locale, [string, string]> = {
+  'pt-BR':['Genial','Curioso'], 'pt-PT':['Genial','Curioso'], en:['Brilliant','Curious'], es:['Brillante','Curioso'],
+  de:['Genial','Neugierig'], fr:['Génial','Curieux'], 'ja-JP':['素晴らしい','興味深い'], ko:['기발해요','궁금해요'], ru:['Гениально','Любопытно']
+};
 function kindLabel(kind: Kind, locale: Locale) {
+  if (kind === 'brilliant' || kind === 'curious') return addedLabels[locale][kind === 'brilliant' ? 0 : 1];
   const index = kinds.indexOf(kind);
   return index < 4 ? labels[locale][index] : expressiveLabels[locale][index - 4];
 }
@@ -66,11 +56,16 @@ function visitorId() {
 }
 export function ReactionSummary({ counts, locale }: { counts?: Counts; locale: Locale }) {
   const top = kinds.filter(k => (counts?.[k] || 0) > 0).sort((a,b) => (counts?.[b] || 0) - (counts?.[a] || 0)).slice(0,3);
-  if (!top.length) return null;
-  return <div className="reaction-summary">{top.map(k => <span key={k} title={kindLabel(k, locale)}>
-    <i aria-hidden="true"><ReactionIcon kind={k} /></i> {new Intl.NumberFormat(locale).format(counts![k])}
-    <span className="sr-only"> {kindLabel(k, locale)}</span>
-  </span>)}</div>;
+  const format = new Intl.NumberFormat(locale);
+  const all = kinds.filter(k => (counts?.[k] || 0) > 0);
+  const detail = all.map(k => `${kindLabel(k, locale)} ${format.format(counts![k])}`).join(', ');
+  const total = all.reduce((sum, k) => sum + counts![k], 0);
+  return <div className="reaction-summary" title={detail}>
+    <span className="reaction-stack" aria-hidden="true">{top.length ? top.map(k => <i className={'reaction-bubble reaction-' + k} key={k}><ReactionIcon kind={k} /></i>) :
+      <svg className="reaction-empty" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20.8 8.7c0 4.2-5.2 8.1-8.8 11-3.6-2.9-8.8-6.8-8.8-11a4.9 4.9 0 0 1 8.8-3 4.9 4.9 0 0 1 8.8 3Z" /></svg>}</span>
+    <span className="reaction-total" aria-hidden="true">{format.format(total)}</span>
+    <span className="sr-only">{labels[locale][4]} · {detail || format.format(0)}</span>
+  </div>;
 }
 
 type Widget = { render: (el: HTMLElement, options: Record<string, unknown>) => string; remove: (id: string) => void };
@@ -135,18 +130,47 @@ export function PostReactions({ slug, locale, initial }: { slug: string; locale:
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<Kind | null>(null);
   const picker = useRef<HTMLDivElement>(null);
+  const popover = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const press = useRef<{ x: number; y: number; held: boolean } | null>(null);
   const suppressClick = useRef(false);
+  const pendingFocus = useRef<number | null>(null);
   function clearTimer() { if (timer.current) clearTimeout(timer.current); timer.current = null; }
   function close() { clearTimer(); setOpen(false); setActive(null); }
   function select(kind: Kind) {
     close();
     if (state.kind !== kind && !busy) { setError(false); setChoice(kind); }
   }
+  useLayoutEffect(() => {
+    if (!open) return;
+    const position = () => {
+      const panel = popover.current, button = trigger.current;
+      if (!panel || !button) return;
+      const rect = button.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      const width = panel.offsetWidth;
+      const left = Math.max(12, Math.min(window.innerWidth - width - 12, center - width / 2));
+      panel.style.setProperty('--reaction-shift', (left + width / 2 - center) + 'px');
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    if (popover.current) observer.observe(popover.current);
+    if (trigger.current) observer.observe(trigger.current);
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, { passive:true, capture:true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+    };
+  }, [open]);
   useEffect(() => {
     if (!open) return;
+    if (pendingFocus.current !== null) {
+      const buttons = picker.current?.querySelectorAll<HTMLButtonElement>('[data-reaction]');
+      buttons?.[pendingFocus.current]?.focus(); pendingFocus.current = null;
+    }
     const outside = (e: PointerEvent) => { if (!picker.current?.contains(e.target as Node)) close(); };
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
@@ -204,17 +228,20 @@ export function PostReactions({ slug, locale, initial }: { slug: string; locale:
     finally { setBusy(false); }
   }
   return <section className="post-reactions" aria-label={text[4]}>
+    {trayKinds.map(kind => <link key={kind} rel="preload" as="image" href={'/images/reactions/' + kind + '.svg'} />)}
     <h2 className="sr-only">{text[4]}</h2>
     <div className="reaction-picker" ref={picker}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close(); }}
       onPointerEnter={e => { if (e.pointerType === 'mouse') { clearTimer(); timer.current = setTimeout(() => setOpen(true), 180); } }}
       onPointerLeave={e => { if (e.pointerType === 'mouse') { clearTimer(); timer.current = setTimeout(close, 250); } }}
       onKeyDown={e => {
         if (e.key === 'Escape') { close(); trigger.current?.focus(); }
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-          e.preventDefault(); setOpen(true);
+          e.preventDefault();
           const buttons = Array.from(picker.current?.querySelectorAll<HTMLButtonElement>('[data-reaction]') || []);
           const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-          buttons[(index + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+          if (!open) { pendingFocus.current = e.key === 'ArrowRight' ? 0 : trayKinds.length - 1; setOpen(true); }
+          else buttons[index < 0 ? (e.key === 'ArrowRight' ? 0 : buttons.length - 1) : (index + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
         }
       }}>
       <button ref={trigger} type="button" className="reaction-trigger" aria-expanded={open}
@@ -223,21 +250,24 @@ export function PostReactions({ slug, locale, initial }: { slug: string; locale:
         onPointerCancel={e => touchEnd(e, true)}
         onContextMenu={e => e.preventDefault()}
         onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } clearTimer(); setOpen(true); }}>
-        <span className={'reaction-bubble reaction-' + (state.kind || 'like')}><ReactionIcon kind={state.kind || 'like'} /></span>
-        {kindLabel(state.kind || 'like', locale)}
+        <span className={'reaction-bubble reaction-' + (state.kind || 'neutral')}>
+          {state.kind ? <ReactionIcon kind={state.kind} /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 1-4-7M19 2v6m-3-3h6" /></svg>}
+        </span>
+        {state.kind ? kindLabel(state.kind, locale) : reactLabels[locale]}
       </button>
-      {open && <div className="reaction-popover"><div className="reaction-options" role="group" aria-label={text[4]}>
-        {(['like','love','laugh','wow', ...(state.kind && !['like','love','laugh','wow'].includes(state.kind) ? [state.kind] : [])] as Kind[]).map(kind => <button type="button" key={kind} data-reaction={kind}
+      <div ref={popover} className={'reaction-popover' + (open ? ' is-open' : '')} aria-hidden={!open} inert={!open}>
+        {active && <span className="reaction-tray-label" aria-hidden="true">{kindLabel(active, locale)}</span>}
+        <div className="reaction-options" role="group" aria-label={text[4]}>
+        {trayKinds.map(kind => <button type="button" key={kind} data-reaction={kind}
           aria-label={kindLabel(kind, locale)} aria-pressed={state.kind === kind}
           className={active === kind ? 'reaction-active' : ''}
           onPointerEnter={e => { if (e.pointerType === 'mouse') setActive(kind); }}
           onPointerLeave={e => { if (e.pointerType === 'mouse') setActive(null); }}
           onFocus={() => setActive(kind)} onBlur={() => setActive(null)}
           onClick={() => { select(kind); trigger.current?.focus(); }}>
-          <span className="reaction-tooltip" aria-hidden="true">{kindLabel(kind, locale)}</span>
           <span className={'reaction-bubble reaction-' + kind}><ReactionIcon kind={kind} /></span>
         </button>)}
-      </div></div>}
+      </div></div>
     </div>
     <ReactionSummary counts={state.counts} locale={locale} />
     {busy && <p role="status">{text[5]}</p>}

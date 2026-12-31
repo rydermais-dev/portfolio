@@ -88,6 +88,10 @@ const portraitPerspective = 900;
 function resetTilt(card: HTMLElement) {
   card.classList.remove('is-pointer-over');
   tiltProperties.forEach((property) => card.style.removeProperty(property));
+  if (card.classList.contains('home-hero-photo')) {
+    ['--portrait-x','--portrait-y','--portrait-bg-x','--portrait-bg-y','--portrait-bg-tilt-x','--portrait-bg-tilt-y']
+      .forEach(property => card.parentElement?.style.removeProperty(property));
+  }
 }
 
 function updateTilt(card: HTMLElement, x: number, y: number, proximity = 1) {
@@ -101,6 +105,13 @@ function updateTilt(card: HTMLElement, x: number, y: number, proximity = 1) {
   card.style.setProperty('--tilt-x', String(tiltX) + 'deg');
   card.style.setProperty('--tilt-y', String(tiltY) + 'deg');
   if (isPortrait) {
+    const scene = card.parentElement;
+    scene?.style.setProperty('--portrait-x', x * 2 + 'px');
+    scene?.style.setProperty('--portrait-y', y * 1.5 + 'px');
+    scene?.style.setProperty('--portrait-bg-x', x * 35 + 'px');
+    scene?.style.setProperty('--portrait-bg-y', y * 29 + 'px');
+    scene?.style.setProperty('--portrait-bg-tilt-x', -y * 20 + 'deg');
+    scene?.style.setProperty('--portrait-bg-tilt-y', x * 20 + 'deg');
     const projection = new DOMMatrix();
     projection.m34 = -1 / portraitPerspective;
     projection.rotateAxisAngleSelf(1, 0, 0, tiltX);
@@ -128,6 +139,25 @@ export function RevealLight() {
     const activeZones = new Set<Element>();
     let tilted = new Set<HTMLElement>();
     const lit = new Set<HTMLElement>();
+    const observed = new Set<HTMLElement>();
+    const nearby = new Set<HTMLElement>();
+    const targetVisibility = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const target = entry.target as HTMLElement;
+        if (entry.isIntersecting) nearby.add(target);
+        else nearby.delete(target);
+      });
+      schedule();
+    }, { rootMargin:'220px' });
+    const refreshTargets = () => {
+      const current = new Set(document.querySelectorAll<HTMLElement>(selector));
+      observed.forEach(target => {
+        if (!current.has(target)) { targetVisibility.unobserve(target); observed.delete(target); nearby.delete(target); }
+      });
+      current.forEach(target => {
+        if (!observed.has(target)) { observed.add(target); targetVisibility.observe(target); }
+      });
+    };
     const exitTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
     const enterFrames = new Map<HTMLElement, number>();
     const fadeOut = (target: HTMLElement) => {
@@ -176,10 +206,6 @@ export function RevealLight() {
         const rect = hoveredProject.getBoundingClientRect();
         nextTilt.set(hoveredProject, { rect, proximity: 1 });
       }
-
-      if (heroPhoto && heroRect && heroRect.bottom > 0 && heroRect.top < innerHeight && heroRect.right > 0 && heroRect.left < innerWidth) {
-        nextTilt.set(heroPhoto, { rect: heroRect, proximity: 1 });
-      }
       tilted.forEach((target) => { if (!nextTilt.has(target)) resetTilt(target); });
       tilted = new Set(nextTilt.keys());
       nextTilt.forEach(({ rect, proximity }, target) => {
@@ -194,7 +220,7 @@ export function RevealLight() {
         updateTilt(target, normalizedX, normalizedY, proximity);
       });
       const next = new Map<HTMLElement, { x: string; y: string; strength: number }>();
-      document.querySelectorAll<HTMLElement>(selector).forEach((target) => {
+      nearby.forEach((target) => {
         const rect = target.getBoundingClientRect();
         if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) return;
         const frame = target.classList.contains('home-hero-portrait-figure')
@@ -224,11 +250,13 @@ export function RevealLight() {
         const localX = x - rect.left;
         const localY = y - rect.top;
         if (frame?.parentElement) {
-          const point = portraitLightPoint(target, frame, x, y);
-          target.querySelectorAll('fePointLight').forEach((light) => {
-            light.setAttribute('x', String(point.x * 840));
-            light.setAttribute('y', String(point.y * 840));
-          });
+          const point = portraitLightPoint(target, x, y);
+          const lightX = Math.max(0, Math.min(1, point.x));
+          const lightY = Math.max(0, Math.min(1, point.y));
+          target.style.setProperty('--portrait-light-left', String((1 - lightX) * .5));
+          target.style.setProperty('--portrait-light-right', String(lightX * .5));
+          target.style.setProperty('--portrait-light-top', String((1 - lightY) * .5));
+          target.style.setProperty('--portrait-light-bottom', String(lightY * .5));
           // Approximate the portrait's head and torso in image coordinates.
           const head = Math.hypot((point.x - .48) / .23, (point.y - .33) / .29);
           const torso = Math.hypot((point.x - .49) / .48, (point.y - .89) / .32);
@@ -267,6 +295,9 @@ export function RevealLight() {
     const schedule = () => {
       if (position && !frame) frame = requestAnimationFrame(update);
     };
+    const targetChanges = new MutationObserver(() => { refreshTargets(); schedule(); });
+    targetChanges.observe(document.body, { childList:true, subtree:true });
+    refreshTargets();
     const move = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
       lastPointer.current = { x: event.clientX, y: event.clientY };
@@ -301,6 +332,8 @@ export function RevealLight() {
     reducedMotion.addEventListener('change', schedule);
     return () => {
       visibility.disconnect();
+      targetVisibility.disconnect();
+      targetChanges.disconnect();
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerdown', touch);
       document.removeEventListener('pointerleave', clearOnExit);
