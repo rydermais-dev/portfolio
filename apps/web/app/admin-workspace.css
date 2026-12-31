@@ -123,6 +123,13 @@
 .cms-shell nav button:last-child { flex:none; }
 .cms-shell .cms-main { min-height:0; overflow-y:auto; overscroll-behavior:contain; }
 .cms-edit aside { align-self:start; position:sticky; top:12px; }
+.cover-preview { border-radius:6px; display:grid; place-items:center; color:var(--muted); border:1px solid var(--line); }
+.cover-options,.cover-tabs { display:grid; gap:8px; }
+.cover-tabs { grid-template-columns:1fr 1fr; }
+.cover-tabs [aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+.cover-library { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; max-height:240px; overflow:auto; }
+.cover-library button { display:grid; padding:4px; overflow-wrap:anywhere; font-size:.75rem; }
+.cover-library img { width:100%; aspect-ratio:3/2; object-fit:cover; }
 .cms-alert-stack {
   --ink:#202a39; --muted:#546278; --accent:#175cb4;
   position:fixed; z-index:1000; right:16px; bottom:16px;

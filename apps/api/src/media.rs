@@ -185,19 +185,22 @@ fn valid_id(id: &str) -> bool {
             .bytes()
             .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
+pub fn reference(url: &str) -> Result<String, Error> {
+    let prefix = format!("{}/media/", base()?);
+    let rest = url.strip_prefix(&prefix).ok_or(BAD)?;
+    let (id, size) = rest.split_once('/').ok_or(BAD)?;
+    if !valid_id(id) || !["480", "960", "1600"].contains(&size) {
+        return Err(BAD);
+    }
+    Ok(id.to_owned())
+}
 pub fn references<'a>(bodies: impl Iterator<Item = &'a str>) -> Result<Vec<String>, Error> {
     use pulldown_cmark::{Event, Options, Parser, Tag};
-    let prefix = format!("{}/media/", base()?);
     let mut ids = HashSet::new();
     for body in bodies {
         for event in Parser::new_ext(body, Options::all()) {
             if let Event::Start(Tag::Image { dest_url, .. }) = event {
-                let rest = dest_url.strip_prefix(&prefix).ok_or(BAD)?;
-                let (id, size) = rest.split_once('/').ok_or(BAD)?;
-                if !valid_id(id) || !["480", "960", "1600"].contains(&size) {
-                    return Err(BAD);
-                }
-                ids.insert(id.to_owned());
+                ids.insert(reference(&dest_url)?);
             }
         }
     }
@@ -269,6 +272,10 @@ fn optimize(data: &[u8], id: &str) -> Result<(Vec<Variant>, Vec<Vec<u8>>), Error
     Ok((variants, outputs))
 }
 type Row = (String, String, String, bool);
+#[derive(Deserialize)]
+pub struct ListQuery {
+    ids: Option<String>,
+}
 async fn view(row: Row) -> Result<Media, Error> {
     let (id, filename, raw, ready) = row;
     if !ready {
@@ -289,13 +296,24 @@ async fn view(row: Row) -> Result<Media, Error> {
 pub async fn list(
     State(pool): State<PgPool>,
     headers: HeaderMap,
+    Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<Media>>, Error> {
     crate::admin::authorize(&pool, &headers).await?;
+    let ids: Option<Vec<String>> = match query.ids {
+        Some(value) => {
+            let ids: Vec<String> = value.split(',').map(str::to_owned).collect();
+            if ids.len() > 100 || ids.iter().any(|id| !valid_id(id)) {
+                return Err(BAD);
+            }
+            Some(ids)
+        }
+        None => None,
+    };
     let cleanup_pool = pool.clone();
     tokio::spawn(async move {
         let _ = cleanup_unused(&cleanup_pool).await;
     });
-    let rows: Vec<Row> = sqlx::query_as("SELECT id,filename,variants::text,ready FROM editorial_media WHERE ready ORDER BY created_at DESC LIMIT 200").fetch_all(&pool).await.map_err(|_| UNAVAILABLE)?;
+    let rows: Vec<Row> = sqlx::query_as("SELECT id,filename,variants::text,ready FROM editorial_media WHERE ready AND ($1::text[] IS NULL OR id=ANY($1)) ORDER BY created_at DESC LIMIT 200").bind(ids).fetch_all(&pool).await.map_err(|_| UNAVAILABLE)?;
     let mut result = Vec::new();
     for row in rows {
         result.push(view(row).await?);

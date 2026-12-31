@@ -12,6 +12,7 @@ use tokio::net::TcpListener;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 mod admin;
 mod media;
+mod reactions;
 
 fn local_development() -> bool {
     env::var("APP_ENV").as_deref() == Ok("development")
@@ -140,6 +141,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/v1/news", get(news))
         .route("/v1/snapshots/news", get(news_snapshot))
         .route("/v1/posts", get(admin::public_list))
+        .route(
+            "/v1/posts/{slug}/reaction",
+            axum::routing::post(reactions::vote),
+        )
+        .route(
+            "/v1/posts/{slug}/reaction/status",
+            axum::routing::post(reactions::status),
+        )
         .route("/admin/login", axum::routing::post(admin::login))
         .route("/admin/logout", axum::routing::post(admin::logout))
         .route("/admin/posts", get(admin::list).post(admin::create))

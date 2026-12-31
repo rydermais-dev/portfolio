@@ -8,6 +8,7 @@ import { Turnstile } from './turnstile';
 import { RichEditor } from './rich-editor';
 import { TranslationDialog } from './translation-dialog';
 import { CmsAlertObserver, cmsAlert } from './cms-alerts';
+import { CoverPicker } from './cover-picker';
 
 
 const locales: Locale[] = ['pt-BR','pt-PT','en','es','de','fr','ja-JP','ko','ru'];
@@ -110,7 +111,7 @@ function AdminWorkspace() {
       throw new Error('Use letras minúsculas sem acentos, números e hífens simples no identificador.');
     }
     await request(existing ? '/admin/posts/' + encodeURIComponent(post.slug) : '/admin/posts', existing ? 'PUT' : 'POST', post);
-    localStorage.removeItem('portfolio-public-posts-v1');
+    localStorage.removeItem('portfolio-public-posts-v2');
     setExisting(true); setDirty(false); await reload(); cmsAlert('Post salvo.', 'success');
   }
   const visible = posts.filter(p =>
@@ -194,6 +195,9 @@ function AdminWorkspace() {
             </select></label>
             <button disabled={busy} onClick={() => setTranslationOpen(true)}>Gerenciar idiomas</button>
           </div>
+          <CoverPicker key={editorVersion} value={post.cover_url} token={token}
+            bodies={Object.values(post.translations).flatMap(t => t ? [t.body] : [])}
+            onChange={url => { setDirty(true); setPost(p => ({ ...p, cover_url: url })); }} />
         </aside>
         {translationOpen && <TranslationDialog source={post.translations['pt-BR'] || blank()} translations={post.translations}
           request={(path, body) => request(path, 'POST', body)}

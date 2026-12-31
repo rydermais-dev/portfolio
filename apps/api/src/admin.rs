@@ -32,6 +32,10 @@ pub struct Post {
     slug: String,
     translations: BTreeMap<String, PostText>,
     published: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cover_url: Option<String>,
+    #[serde(default, skip_deserializing, skip_serializing_if = "Option::is_none")]
+    reactions: Option<BTreeMap<String, i64>>,
 }
 #[derive(Deserialize)]
 pub struct Login {
@@ -179,8 +183,13 @@ async fn login_limit(pool: &PgPool, identity: &str, max: i32) -> Result<(), Erro
     Ok(())
 }
 
-async fn verify_turnstile(token: &str, ip: IpAddr) -> Result<(), Error> {
-    let secret = env::var("TURNSTILE_SECRET_KEY").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+pub(crate) async fn verify_turnstile(token: &str, ip: IpAddr, action: &str) -> Result<(), Error> {
+    let secret = if action == "post_reaction" {
+        env::var("REACTIONS_TURNSTILE_SECRET_KEY").or_else(|_| env::var("TURNSTILE_SECRET_KEY"))
+    } else {
+        env::var("TURNSTILE_SECRET_KEY")
+    }
+    .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let hostname = env::var("TURNSTILE_HOSTNAME").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let test_secret = secret == "1x0000000000000000000000000000000AA"
         || secret == "2x0000000000000000000000000000000AA"
@@ -215,7 +224,7 @@ async fn verify_turnstile(token: &str, ip: IpAddr) -> Result<(), Error> {
         result.hostname.as_deref() == Some("example.com") && result.action.is_none()
     } else {
         result.hostname.as_deref() == Some(hostname.as_str())
-            && result.action.as_deref() == Some("editorial_login")
+            && result.action.as_deref() == Some(action)
     };
     if !result.success || !context_valid {
         return Err(StatusCode::FORBIDDEN);
@@ -243,7 +252,7 @@ pub async fn login(
     login_limit(&pool, &identity, 10).await?;
     sqlx::query("DELETE FROM admin_login_limits WHERE bucket < floor(extract(epoch from now()) / 600)::bigint - 144")
         .execute(&pool).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
-    verify_turnstile(&input.turnstile_token, ip).await?;
+    verify_turnstile(&input.turnstile_token, ip, "editorial_login").await?;
     if input.username.len() > 128 || input.password.len() > 256 {
         return Err(StatusCode::UNAUTHORIZED);
     }
@@ -280,14 +289,16 @@ pub async fn logout(State(pool): State<PgPool>, headers: HeaderMap) -> Result<St
     }
     Ok(StatusCode::NO_CONTENT)
 }
-type Row = (String, String, bool);
+type Row = (String, String, bool, Option<String>);
 fn decode(rows: Vec<Row>) -> Vec<Post> {
     rows.into_iter()
-        .filter_map(|(slug, raw, published)| {
+        .filter_map(|(slug, raw, published, cover_url)| {
             serde_json::from_str(&raw).ok().map(|translations| Post {
                 slug,
                 translations,
                 published,
+                cover_url,
+                reactions: None,
             })
         })
         .collect()
@@ -298,7 +309,7 @@ pub async fn list(
 ) -> Result<Json<Vec<Post>>, Error> {
     authorize(&pool, &headers).await?;
     let rows = sqlx::query_as::<_, Row>(
-        "SELECT slug,translations,published FROM editorial_posts ORDER BY updated_at DESC",
+        "SELECT slug,translations,published,cover_url FROM editorial_posts ORDER BY updated_at DESC",
     )
     .fetch_all(&pool)
     .await
@@ -306,15 +317,27 @@ pub async fn list(
     Ok(Json(decode(rows)))
 }
 pub async fn public_list(State(pool): State<PgPool>) -> Result<axum::response::Response, Error> {
-    let rows = sqlx::query_as::<_, Row>("SELECT slug,translations,published FROM editorial_posts WHERE published ORDER BY updated_at DESC LIMIT 200")
+    let rows = sqlx::query_as::<_, Row>("SELECT slug,translations,published,cover_url FROM editorial_posts WHERE published ORDER BY updated_at DESC LIMIT 200")
         .fetch_all(&pool).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let mut posts = decode(rows);
+    let slugs: Vec<&str> = posts.iter().map(|p| p.slug.as_str()).collect();
+    let counts: Vec<(String, String, i64)> = sqlx::query_as(
+        "SELECT slug,kind,count(*) FROM editorial_reactions WHERE slug = ANY($1) GROUP BY slug,kind"
+    ).bind(&slugs).fetch_all(&pool).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let mut by_slug = BTreeMap::<String, BTreeMap<String, i64>>::new();
+    for (slug, kind, count) in counts {
+        by_slug.entry(slug).or_default().insert(kind, count);
+    }
+    for post in &mut posts {
+        post.reactions = Some(by_slug.remove(&post.slug).unwrap_or_default());
+    }
     use axum::{http::header, response::IntoResponse};
     Ok((
         [(
             header::CACHE_CONTROL,
             "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
         )],
-        Json(decode(rows)),
+        Json(posts),
     )
         .into_response())
 }
@@ -328,7 +351,14 @@ async fn persist(pool: &PgPool, post: Post, create: bool) -> Result<StatusCode, 
     {
         return Err(StatusCode::BAD_REQUEST);
     }
-    let media_ids = crate::media::references(post.translations.values().map(|t| t.body.as_str()))?;
+    let mut media_ids =
+        crate::media::references(post.translations.values().map(|t| t.body.as_str()))?;
+    if let Some(url) = &post.cover_url {
+        let id = crate::media::reference(url)?;
+        if !media_ids.contains(&id) {
+            media_ids.push(id);
+        }
+    }
     let raw = serde_json::to_string(&post.translations).map_err(|_| StatusCode::BAD_REQUEST)?;
     let mut tx = pool
         .begin()
@@ -346,11 +376,11 @@ async fn persist(pool: &PgPool, post: Post, create: bool) -> Result<StatusCode, 
         }
     }
     let result = if create {
-        sqlx::query("INSERT INTO editorial_posts(slug,translations,published) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING")
-            .bind(&post.slug).bind(raw).bind(post.published).execute(&mut *tx).await
+        sqlx::query("INSERT INTO editorial_posts(slug,translations,published,cover_url) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING")
+            .bind(&post.slug).bind(raw).bind(post.published).bind(&post.cover_url).execute(&mut *tx).await
     } else {
-        sqlx::query("UPDATE editorial_posts SET translations=$2,published=$3,updated_at=now() WHERE slug=$1")
-            .bind(&post.slug).bind(raw).bind(post.published).execute(&mut *tx).await
+        sqlx::query("UPDATE editorial_posts SET translations=$2,published=$3,cover_url=$4,updated_at=now() WHERE slug=$1")
+            .bind(&post.slug).bind(raw).bind(post.published).bind(&post.cover_url).execute(&mut *tx).await
     }.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     if result.rows_affected() == 0 {
         return Err(if create {

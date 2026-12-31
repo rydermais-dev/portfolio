@@ -6,21 +6,22 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Locale } from '../content';
 import { editorial } from '../content/editorial';
-import { JournalFeature } from './journal-feature';
+import { JournalFeature, PostCover } from './journal-feature';
 import { Icon } from './material-icon';
+import { PostReactions, ReactionSummary } from './post-reactions';
 
 export const contentApi = (process.env.NODE_ENV === 'development'
   ? process.env.NEXT_PUBLIC_DEV_CONTENT_API || 'http://127.0.0.1:8088'
   : process.env.NEXT_PUBLIC_CONTENT_API || '').replace(/\/$/, '');
 export type PostText = { title: string; description: string; body: string };
-export type EditorialPost = { slug: string; published: boolean; translations: Partial<Record<Locale, PostText>> };
+export type EditorialPost = { slug: string; published: boolean; translations: Partial<Record<Locale, PostText>>; cover_url?: string; reactions?: Record<string, number> };
 
 function usePublished() {
-  const [posts, setPosts] = useState<EditorialPost[] | null>(null);
+  const [posts, setPosts] = useState<EditorialPost[] | null | undefined>(undefined);
   useEffect(() => {
-    if (!contentApi) return;
+    if (!contentApi) { setPosts(null); return; }
     const controller = new AbortController();
-    const cacheKey = 'portfolio-public-posts-v1';
+    const cacheKey = 'portfolio-public-posts-v2';
     try {
       const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
       if (cached && Date.now() - cached.time < 300000 && Array.isArray(cached.posts)) {
@@ -35,17 +36,24 @@ function usePublished() {
           setPosts(data);
           try { localStorage.setItem(cacheKey, JSON.stringify({ time: Date.now(), posts: data })); } catch {}
         }
-      }).catch(() => {});
+      }).catch(() => { if (!controller.signal.aborted) setPosts(null); });
     return () => controller.abort();
   }, []);
   return posts;
 }
+function BlogSkeleton() {
+  return <div className="blog-skeleton" role="status" aria-label="Loading posts" aria-busy="true">
+    <div className="skeleton-feature"><div><i /><i /><i /></div><b /></div>
+    <div className="skeleton-grid">{[0,1,2].map(n => <div key={n}><b /><i /><i /></div>)}</div>
+  </div>;
+}
 export function LiveBlog({ locale, children }: { locale: Locale; children: ReactNode }) {
   const posts = usePublished();
+  if (posts === undefined) return <BlogSkeleton />;
   if (!posts) return children;
   const entries = posts.flatMap(post => {
     const copy = post.translations[locale] || post.translations['pt-BR'];
-    return copy ? [{ ...copy, slug: post.slug, lang: post.translations[locale] ? locale : 'pt-BR' }] : [];
+    return copy ? [{ ...copy, slug: post.slug, cover: post.cover_url, reactions: post.reactions, lang: post.translations[locale] ? locale : 'pt-BR' }] : [];
   });
   const e = editorial(locale);
   const href = (slug: string) => '/' + locale + '/blog/read/?slug=' + encodeURIComponent(slug);
@@ -53,11 +61,14 @@ export function LiveBlog({ locale, children }: { locale: Locale; children: React
   const [featured, ...archive] = entries;
   return <>
     {featured && <div lang={featured.lang}><JournalFeature title={featured.title} description={featured.description}
-      href={href(featured.slug)} label={e[8]} meta={minutes(featured.body) + ' ' + e[12]} /></div>}
+      href={href(featured.slug)} label={e[8]} meta={minutes(featured.body) + ' ' + e[12]} cover={featured.cover}
+      reactions={<ReactionSummary counts={featured.reactions} locale={locale} />} /></div>}
     {archive.length > 0 && <div className="journal-heading"><h2>{e[7]}</h2></div>}
-    <div className="blog-index">{archive.map(post => <article className="card blog-entry blog-entry--compact" key={post.slug} lang={post.lang}>
-      <div><h3><Link href={href(post.slug)}>{post.title} <Icon name="arrow_outward" /></Link></h3>
-        <p>{post.description} · {minutes(post.body)} {e[12]}</p></div>
+    <div className="blog-index blog-grid">{archive.map(post => <article className="card blog-entry blog-entry--compact blog-card" key={post.slug} lang={post.lang}>
+      <Link className="blog-card-cover" href={href(post.slug)} aria-label={post.title}><PostCover url={post.cover} /></Link>
+      <div><p className="journal-meta">{minutes(post.body)} {e[12]}</p>
+        <h3><Link href={href(post.slug)}>{post.title} <Icon name="arrow_outward" /></Link></h3>
+        <p>{post.description}</p><ReactionSummary counts={post.reactions} locale={locale} /></div>
     </article>)}</div>
   </>;
 }
@@ -67,10 +78,12 @@ export function LiveArticle({ locale, slug, children }: { locale: Locale; slug?:
   useEffect(() => { if (!slug) setRequested(new URLSearchParams(location.search).get('slug') || ''); }, [slug]);
   const post = posts?.find(p => p.slug === requested);
   const copy = post && (post.translations[locale] || post.translations['pt-BR']);
+  if (posts === undefined) return <BlogSkeleton />;
   if (!copy) return children || <p><Link href={'/' + locale + '/blog/'}>← Blog</Link></p>;
   return <article className="article journal-article">
     <Link href={'/' + locale + '/blog/'}>← Blog</Link>
     <header><h1>{copy.title}</h1><p className="journal-meta">Wellington do Nascimento</p></header>
+    {post?.cover_url && <div className="article-cover"><PostCover url={post.cover_url} eager /></div>}
     <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{ img: ({src,alt}) => {
       const url = typeof src === 'string' ? src : '';
       const match = url.match(/^(.*\/media\/[a-f0-9]{64})\/(480|960|1600)$/);
@@ -79,5 +92,6 @@ export function LiveArticle({ locale, slug, children }: { locale: Locale; slug?:
         srcSet={match ? sizes.map(n => match[1] + '/' + n + ' ' + n + 'w').join(', ') : undefined}
         sizes="(max-width: 700px) 92vw, 68ch" />;
     } }}>{copy.body}</Markdown>
+    {post && <PostReactions key={post.slug} slug={post.slug} locale={locale} initial={post.reactions} />}
   </article>;
 }

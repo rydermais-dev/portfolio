@@ -1,5 +1,13 @@
 # Website estático e gestão editorial
 
+## Capas e reações
+
+O editor aceita capas por upload, área de transferência ou seleção de imagens da biblioteca e do próprio post. A apresentação usa recorte central em 3:2. A API valida a referência da mídia e mantém o vínculo com o post para preservar arquivos publicados.
+
+Cada navegador recebe um identificador aleatório persistido no armazenamento local. O banco mantém uma reação por identificador e notícia. O leitor pode trocar sua reação na página do artigo. A listagem mostra as três reações mais frequentes e suas contagens. Limpar o armazenamento ou usar outro navegador gera uma nova identificação.
+
+O voto exige validação do Turnstile no servidor com a ação `post_reaction`, além de limites por endereço e globais. Configure um widget Cloudflare no modo Managed para permitir interação quando solicitada. O build usa `NEXT_PUBLIC_REACTIONS_TURNSTILE_SITE_KEY`, com alternativa para a chave pública do login. A API usa `REACTIONS_TURNSTILE_SECRET_KEY`, com alternativa para `TURNSTILE_SECRET_KEY`, e valida `TURNSTILE_HOSTNAME`. As chaves pública e secreta devem pertencer ao mesmo widget.
+
 O frontend usa `output: 'export'` e gera `out/` com páginas por idioma. O Railway Website detecta a exportação Next e publica os arquivos na borda. A página inicial escolhe o idioma pelo cookie ou pelas preferências do navegador. Regras de `_redirects` encaminham caminhos sem idioma à página de seleção. Rotas desconhecidas recebem 404.
 
 O serviço Rust mantém os posts no Postgres. A API pública entrega somente posts publicados e um snapshot JSON de notícias. O snapshot é atualizado sob demanda a cada 15 minutos e conserva a última resposta válida quando possível. O frontend usa cache local de posts por cinco minutos e o JSON exportado como alternativa para notícias. O build pode atualizar o snapshot com `NEWS_SNAPSHOT_URL`.

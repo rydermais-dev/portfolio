@@ -1,16 +1,28 @@
 import Link from 'next/link';
 import { Icon } from './material-icon';
+import type { ReactNode } from 'react';
 
-export function JournalFeature({ title, description, href, label, meta }: {
-  title: string; description: string; href: string; label: string; meta?: string;
+export function PostCover({ url, eager = false }: { url?: string; eager?: boolean }) {
+  if (!url) return <div className="post-cover post-cover-fallback" aria-hidden="true"><span>&lt;/&gt;</span></div>;
+  const match = url.match(/^(.*\/media\/[a-f0-9]{64})\/(480|960|1600)$/);
+  const sizes = match ? [480,960,1600].filter(n => n <= Number(match[2])) : [];
+  return <div className="post-cover"><img src={url} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async"
+    srcSet={match ? sizes.map(n => match[1] + '/' + n + ' ' + n + 'w').join(', ') : undefined}
+    sizes="(max-width: 700px) 92vw, 45vw" /></div>;
+}
+
+export function JournalFeature({ title, description, href, label, meta, cover, reactions }: {
+  title: string; description: string; href: string; label: string; meta?: string; cover?: string; reactions?: ReactNode;
 }) {
-  return <article className="journal-feature">
+  return <article className="journal-feature journal-feature--cover">
     <div className="journal-feature-copy">
       {meta && <p className="journal-meta">{meta}</p>}
       <h2><Link href={href}>{title}</Link></h2>
       <p>{description}</p>
+      {reactions}
       <Link className="ui-button ui-button--outline" href={href}>{label} <Icon name="arrow_outward" /></Link>
     </div>
+    <Link className="journal-feature-cover" href={href} aria-label={title}><PostCover url={cover} eager /></Link>
 
   </article>;
 }
