@@ -187,7 +187,7 @@ function AdminWorkspace() {
         <div className="cms-fields" inert={busy}>
           <label>Título<input className="cms-title" value={copy.title} placeholder="Adicionar título" onChange={e => edit('title', e.target.value)} /></label>
           <label>Resumo<textarea rows={2} value={copy.description} onChange={e => edit('description', e.target.value)} /></label>
-          <div className="rich-field"><strong>Conteúdo</strong><RichEditor key={editorVersion + ':' + locale} value={copy.body} token={token} onChange={v => edit('body', v)} /></div>
+          <div className="rich-field"><strong>Conteúdo</strong><RichEditor key={editorVersion + ':' + locale} value={copy.body} title={copy.title} token={token} onChange={v => edit('body', v)} /></div>
         </div>
         <aside>
           <div className="cms-box">

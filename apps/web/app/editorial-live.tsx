@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { normalizeMarkdown } from '../content/normalize-markdown';
 import { translate, type Locale } from '../content';
 import { editorial } from '../content/editorial';
 import { JournalFeature, JournalArchive } from './journal-feature';
@@ -88,7 +89,7 @@ export function LiveArticle({ locale, slug, children }: { locale: Locale; slug?:
       return <img src={url} alt={alt || ''} loading="lazy" decoding="async"
         srcSet={match ? sizes.map(n => match[1] + '/' + n + ' ' + n + 'w').join(', ') : undefined}
         sizes="(max-width: 700px) 92vw, 68ch" />;
-    } }}>{copy.body}</Markdown></div>
+    } }}>{normalizeMarkdown(copy.body, copy.title)}</Markdown></div>
     {post && <PostReactions key={post.slug} slug={post.slug} locale={locale} initial={post.reactions} />}
   </article>;
 }

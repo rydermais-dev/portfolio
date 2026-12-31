@@ -8,6 +8,8 @@ A geração cria um rascunho em português. A opção de tradução solicita os 
 
 O botão **Gerar exemplo agora** usa a configuração salva e cria um rascunho para prévia e edição, inclusive quando a automação está desativada. A ação respeita o limite diário e nunca publica automaticamente. A geração manual e a agendada compartilham uma trava para evitar disparos simultâneos.
 
+O prompt solicita parágrafos, títulos, listas e blocos de código em Markdown. O editor e a leitura recuperam a estrutura de textos colados em uma linha quando há pelo menos duas seções numeradas em negrito. Markdown já estruturado e prosa comum são preservados. A recuperação não altera os registros existentes no banco até que o editor salve uma revisão.
+
 O serviço privado `editorial-tick` executa o cron e chama a API pela rede interna. A API exige `EDITORIAL_TICK_SECRET`, compartilhado apenas com o serviço de cron, e impede execuções simultâneas para o mesmo horário. O serviço encerra após a chamada. A configuração de infraestrutura está em `.railway/railway.ts`, com propriedade limitada ao serviço de automação. Instale as dependências com `bun install --cwd .railway` e revise `railway config plan --file .railway/railway.ts` antes de aplicar. Nunca inclua segredos no repositório.
 
 Para desenvolvimento, a API aceita `--editorial-worker` com `DATABASE_URL` e a chave de criptografia do admin configurados. O comando verifica a data e encerra. O teste do provedor exige uma chave válida cadastrada no painel.

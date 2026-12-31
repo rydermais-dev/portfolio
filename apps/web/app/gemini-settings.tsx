@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cmsAlert } from './cms-alerts';
+import { normalizeMarkdown } from '../content/normalize-markdown';
 
 type Config = {
   enabled: boolean; min_hours: number; max_hours: number; daily_request_limit: number;
@@ -117,7 +118,7 @@ export function GeminiSettings({ request, onOpenDraft }: { request: Request; onO
       <h3>{example.source.title}</h3>
       <p>{example.source.description}</p>
       {!example.translation_complete && <p role="status">A tradução ficou incompleta. Revise os idiomas no editor.</p>}
-      <div className="cms-example-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{example.source.body}</ReactMarkdown></div>
+      <div className="cms-example-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{normalizeMarkdown(example.source.body, example.source.title)}</ReactMarkdown></div>
       <button type="button" className="cms-primary" disabled={busy} onClick={() => void run(() => onOpenDraft(example.slug))}>
         Abrir no editor
       </button>

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { EditorContent, useEditor } from '@tiptap/react';
+import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { Markdown } from '@tiptap/markdown';
@@ -11,9 +11,10 @@ import TableHeader from '@tiptap/extension-table-header';
 import TableCell from '@tiptap/extension-table-cell';
 import { contentApi } from './editorial-live';
 import { cmsAlert } from './cms-alerts';
+import { containsMarkdown, normalizeMarkdown } from '../content/normalize-markdown';
 
 type Media = { id: string; filename: string; url: string; preview_url: string };
-export function RichEditor({ value, onChange, token }: { value: string; onChange: (v: string) => void; token: string }) {
+export function RichEditor({ value, title, onChange, token }: { value: string; title?: string; onChange: (v: string) => void; token: string }) {
   const change = useRef(onChange); change.current = onChange;
   const previews = useRef(new Map<string,string>());
   const fileInput = useRef<HTMLInputElement>(null);
@@ -26,6 +27,7 @@ export function RichEditor({ value, onChange, token }: { value: string; onChange
   const [source,setSource] = useState(false);
   const uploading = useRef(false);
   const uploadRef = useRef<(files: File[]) => void>(() => {});
+  const editorRef = useRef<Editor | null>(null);
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [StarterKit, Markdown, Placeholder.configure({ placeholder: 'Escreva seu artigo…' }),
@@ -38,7 +40,7 @@ export function RichEditor({ value, onChange, token }: { value: string; onChange
         update(node); return { dom, update(n) { if (n.type !== node.type) return false; update(n); return true; } };
       }; } }).configure({ allowBase64: false }),
       Table.configure({ resizable: false }), TableRow, TableHeader, TableCell],
-    content: value, contentType: 'markdown',
+    content: normalizeMarkdown(value, title), contentType: 'markdown',
     onUpdate: ({ editor }) => change.current(editor.getMarkdown()),
     editorProps: {
       attributes: { role: 'textbox', 'aria-label': 'Conteúdo', 'aria-multiline': 'true' },
@@ -46,6 +48,13 @@ export function RichEditor({ value, onChange, token }: { value: string; onChange
         const files = Array.from(event.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
         if (files.length) { event.preventDefault(); uploadRef.current(files); return true; }
         if (event.clipboardData?.getData('text/html').includes('<img')) { event.preventDefault(); setStatus('Adicione imagens pela biblioteca ou cole um arquivo de imagem.'); return true; }
+        const plain = event.clipboardData?.getData('text/plain') || '';
+        const normalized = normalizeMarkdown(plain, title);
+        if (editorRef.current && (normalized !== plain || (!event.clipboardData?.getData('text/html') && containsMarkdown(plain)))) {
+          event.preventDefault();
+          editorRef.current.commands.insertContent(normalized, { contentType: 'markdown' });
+          return true;
+        }
         return false;
       },
       handleDrop: (_view, event) => {
@@ -55,6 +64,7 @@ export function RichEditor({ value, onChange, token }: { value: string; onChange
       }
     }
   });
+  editorRef.current = editor;
   function remember(items: Media[]) {
     for (const m of items) previews.current.set(m.url, m.preview_url);
     if (editor) editor.view.dom.querySelectorAll<HTMLImageElement>('img[data-media-src]').forEach(img => {
@@ -125,12 +135,26 @@ export function RichEditor({ value, onChange, token }: { value: string; onChange
       {!source && <><button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>{busy ? 'Enviando…' : 'Enviar imagem'}</button>
       <button type="button" aria-expanded={library} onClick={() => void loadLibrary()}>Biblioteca</button></>}
       <button type="button" onClick={() => {
-        if (source) editor.commands.setContent(value, { contentType: 'markdown', emitUpdate: false });
+        if (source) {
+          const normalized = normalizeMarkdown(value, title);
+          editor.commands.setContent(normalized, { contentType: 'markdown', emitUpdate: false });
+          if (normalized !== value) onChange(normalized);
+        } else {
+          onChange(editor.getMarkdown());
+        }
         setSource(!source);
       }}>{source ? 'Visual' : 'Markdown'}</button>
     </div>
     <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={e => void upload(Array.from(e.target.files || []))} />
-    {source ? <textarea aria-label="Markdown" value={value} onChange={e => onChange(e.target.value)} rows={16} /> : <EditorContent editor={editor} />}
+    {source ? <textarea aria-label="Markdown" value={value} onChange={e => onChange(e.target.value)}
+      onPaste={e => {
+        const plain = e.clipboardData.getData('text/plain');
+        const normalized = normalizeMarkdown(plain, title);
+        if (normalized === plain) return;
+        e.preventDefault();
+        const input = e.currentTarget;
+        onChange(value.slice(0, input.selectionStart) + normalized + value.slice(input.selectionEnd));
+      }} rows={16} /> : <EditorContent editor={editor} />}
     {status && <p role="status">{status}</p>}
     {library && <div className="rich-library"><div className="rich-library-head"><strong>Biblioteca de imagens</strong>
       <button type="button" onClick={() => setLibrary(false)}>Fechar</button></div>

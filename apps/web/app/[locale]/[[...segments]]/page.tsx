@@ -14,6 +14,7 @@ import { ReactionSummary } from '../../post-reactions';
 import { AdminPanel } from '../../admin-panel';
 import type { Metadata } from 'next';
 import Markdown from 'react-markdown';
+import { normalizeMarkdown } from '../../../content/normalize-markdown';
 import { withPortfolioSource } from '../../outbound-link';
 import { dictionaries, https, isLocale, locales, translate, type Locale } from '../../../content';
 import projects from '../../../content/projects.json';
@@ -190,7 +191,7 @@ export default async function Page({ params }: Props) {
           meta={<>Wellington do Nascimento · <time dateTime={post.date}>{date.format(new Date(post.date))}</time> · {readingMinutes(post.body)} {e[12]}</>} />
         <div className="article-prose"><Markdown skipHtml remarkPlugins={[remarkGfm]} components={{
           a: ({ href, title, children }) => <a href={href && withPortfolioSource(href)} title={title}>{children}</a>,
-        }}>{post.body}</Markdown></div>
+        }}>{normalizeMarkdown(post.body, post.title)}</Markdown></div>
         <aside className="article-next"><h2>{e[13]}</h2>{localizedPosts.filter((other) => other.slug !== slug).map((other) => <Link key={other.slug} href={path('/blog/' + other.slug)}>{other.title} <Icon name="arrow_outward" /></Link>)}</aside>
       </article></LiveArticle>)}
     {section === 'contact' && <div className="contact-page">
