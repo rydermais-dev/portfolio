@@ -6,6 +6,8 @@ Configure o identificador do modelo disponível no seu projeto Google, o interva
 
 A geração cria um rascunho em português. A opção de tradução solicita os outros idiomas em um lote. A publicação automática exige uma opção explícita e uma geração completa. Se a tradução falhar, o conteúdo original permanece como rascunho. Cada tentativa de chamada automática consome uma unidade do limite diário local, contado em UTC. As cotas e custos do Google continuam sujeitos à conta e ao modelo. Traduções iniciadas manualmente seguem as cotas do provedor.
 
+O botão **Gerar exemplo agora** usa a configuração salva e cria um rascunho para prévia e edição, inclusive quando a automação está desativada. A ação respeita o limite diário e nunca publica automaticamente. A geração manual e a agendada compartilham uma trava para evitar disparos simultâneos.
+
 O serviço privado `editorial-tick` executa o cron e chama a API pela rede interna. A API exige `EDITORIAL_TICK_SECRET`, compartilhado apenas com o serviço de cron, e impede execuções simultâneas para o mesmo horário. O serviço encerra após a chamada. A configuração de infraestrutura está em `.railway/railway.ts`, com propriedade limitada ao serviço de automação. Instale as dependências com `bun install --cwd .railway` e revise `railway config plan --file .railway/railway.ts` antes de aplicar. Nunca inclua segredos no repositório.
 
 Para desenvolvimento, a API aceita `--editorial-worker` com `DATABASE_URL` e a chave de criptografia do admin configurados. O comando verifica a data e encerra. O teste do provedor exige uma chave válida cadastrada no painel.

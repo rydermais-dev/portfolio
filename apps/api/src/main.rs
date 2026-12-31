@@ -164,6 +164,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/admin/posts/{slug}", axum::routing::put(admin::update))
         .route("/admin/token", axum::routing::put(admin::save_token))
         .route("/admin/ai/gemini", axum::routing::put(editorial_ai::save_key))
+        .route("/admin/automation/example", axum::routing::post(editorial_ai::generate_example))
         .route("/internal/editorial/tick", axum::routing::post(editorial_ai::tick))
         .route("/admin/automation", get(editorial_ai::get_config).put(editorial_ai::save_config))
         .route("/admin/translate", axum::routing::post(admin::translate))

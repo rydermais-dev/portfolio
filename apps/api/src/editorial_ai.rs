@@ -187,7 +187,14 @@ async fn translate_all(pool: &PgPool, cfg: &Config, source: &PostText) -> Result
     Ok(translations)
 }
 
-async fn generate(pool: &PgPool, cfg: &Config) -> Result<(), Error> {
+#[derive(Serialize)]
+pub struct Generated {
+    slug: String,
+    source: PostText,
+    translation_complete: bool,
+}
+
+async fn generate(pool: &PgPool, cfg: &Config, force_draft: bool) -> Result<Generated, Error> {
     let topics: Vec<&str> = cfg.topics.lines().map(str::trim).filter(|s| !s.is_empty()).collect();
     let topic = if topics.is_empty() { DEFAULT_TOPICS[rand::thread_rng().gen_range(0..DEFAULT_TOPICS.len())] }
         else { topics[rand::thread_rng().gen_range(0..topics.len())] };
@@ -210,32 +217,51 @@ async fn generate(pool: &PgPool, cfg: &Config) -> Result<(), Error> {
     let translated = if cfg.auto_translate { translate_all(pool, cfg, &source).await } else { Ok(BTreeMap::new()) };
     let complete = translated.is_ok();
     if let Ok(all) = translated { translations = all; }
-    translations.insert("pt-BR".into(), source);
+    translations.insert("pt-BR".into(), source.clone());
     let raw = serde_json::to_string(&translations).map_err(|_| DB)?;
     let slug = format!("ia-{}", hex::encode(admin::random(12)));
     sqlx::query("INSERT INTO editorial_posts(slug,translations,published) VALUES ($1,$2,$3)")
-        .bind(slug).bind(raw).bind(cfg.auto_publish && complete).execute(pool).await.map_err(|_| DB)?;
-    if !complete { return Err(UPSTREAM); }
-    Ok(())
+        .bind(&slug).bind(raw).bind(!force_draft && cfg.auto_publish && complete).execute(pool).await.map_err(|_| DB)?;
+    Ok(Generated { slug, source, translation_complete: complete })
+}
+
+pub async fn generate_example(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Json<Generated>, Error> {
+    admin::authorize(&pool, &headers).await?;
+    let cfg = config(&pool).await?;
+    if !cfg.has_key { return Err(StatusCode::PRECONDITION_FAILED); }
+    // Keep a transaction-scoped lock while generating to avoid duplicate test requests.
+    let mut lock = pool.begin().await.map_err(|_| DB)?;
+    let acquired: bool = sqlx::query_scalar("SELECT pg_try_advisory_xact_lock(714892031)")
+        .fetch_one(&mut *lock).await.map_err(|_| DB)?;
+    if !acquired { return Err(StatusCode::CONFLICT); }
+    let result = generate(&pool, &cfg, true).await;
+    lock.rollback().await.map_err(|_| DB)?;
+    result.map(Json)
 }
 
 pub async fn run_worker(pool: &PgPool) -> Result<(), Error> {
     let cfg = config(pool).await?;
     if !cfg.enabled { return Ok(()); }
+    let mut lock = pool.begin().await.map_err(|_| DB)?;
+    let acquired: bool = sqlx::query_scalar("SELECT pg_try_advisory_xact_lock(714892031)")
+        .fetch_one(&mut *lock).await.map_err(|_| DB)?;
+    if !acquired { return Ok(()); }
     let hours = interval_hours(cfg.min_hours, cfg.max_hours);
     let claimed: Option<bool> = sqlx::query_scalar("UPDATE editorial_automation
         SET next_run_at=now() + $1::int * interval '1 hour',last_run_at=now(),last_status='running'
         WHERE singleton AND enabled AND next_run_at <= now() RETURNING true")
         .bind(hours).fetch_optional(pool).await.map_err(|_| DB)?;
     if claimed.is_none() { return Ok(()); }
-    let status = match generate(pool, &cfg).await {
-        Ok(()) => "success",
+    let status = match generate(pool, &cfg, false).await {
+        Ok(result) if result.translation_complete => "success",
+        Ok(_) => "failed_or_partial",
         Err(StatusCode::TOO_MANY_REQUESTS) => "rate_limited",
         Err(StatusCode::PRECONDITION_FAILED) => "missing_key",
         Err(_) => "failed_or_partial",
     };
     sqlx::query("UPDATE editorial_automation SET last_status=$1 WHERE singleton")
         .bind(status).execute(pool).await.map_err(|_| DB)?;
+    lock.rollback().await.map_err(|_| DB)?;
     println!("Editorial automation: {status}");
     Ok(())
 }

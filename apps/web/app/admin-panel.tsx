@@ -52,7 +52,7 @@ function AdminWorkspace() {
     let response: Response;
     try { response = await fetch(contentApi + path, {
       method, headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: 'Bearer ' + session } : {}) },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(120000)
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(path === '/admin/automation/example' ? 240000 : 120000)
     }); } catch {
       throw new Error(process.env.NODE_ENV === 'development'
         ? 'API local indisponível. Execute ./scripts/dev-admin.ps1 e tente novamente.'
@@ -64,6 +64,8 @@ function AdminWorkspace() {
         response.status === 403 ? 'Verificação de segurança inválida ou expirada. Tente novamente.' :
         response.status === 400 || response.status === 422 ? 'Confira os campos e a estrutura dos dados enviados.' :
         response.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' :
+        response.status === 409 ? 'Já existe uma geração em andamento. Aguarde a conclusão.' :
+        response.status === 502 ? 'O provedor não retornou uma resposta válida. Verifique a chave e o modelo.' :
         response.status === 412 ? 'Cadastre a chave do provedor de IA primeiro.' : 'Falha na operação (' + response.status + ').');
     }
     return response.status === 204 ? null : response.json();
@@ -107,6 +109,13 @@ function AdminWorkspace() {
       translations: { ...p.translations, [locale]: { ...(p.translations[locale] || blank()), [field]: value } } }));
   }
   function selectPost(p?: EditorialPost) { if (dirty && !window.confirm("Descartar alterações não salvas?")) return; setMessage(""); setManualSlug(false); setDirty(false); setView("editor"); setEditorVersion(v => v + 1); setPost(p ? structuredClone(p) : emptyPost()); setExisting(!!p); setLocale('pt-BR'); setTranslationOpen(false); }
+  async function openGenerated(slug: string) {
+    const fresh = await request('/admin/posts') as EditorialPost[];
+    setPosts(fresh);
+    const generated = fresh.find(p => p.slug === slug);
+    if (!generated) throw new Error('Rascunho não encontrado. Atualize a lista de posts.');
+    selectPost(generated);
+  }
   async function save() {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug)) {
       throw new Error('Use letras minúsculas sem acentos, números e hífens simples no identificador.');
@@ -208,7 +217,7 @@ function AdminWorkspace() {
             setPost(p => ({ ...p, translations: { ...p.translations, [language]: text } }));
           }} />}
       </div>}
-      {view === 'settings' && <><GeminiSettings request={request} /><form className="cms-box" onSubmit={e => { e.preventDefault(); void run(async () => {
+      {view === 'settings' && <><GeminiSettings request={request} onOpenDraft={openGenerated} /><form className="cms-box" onSubmit={e => { e.preventDefault(); void run(async () => {
         await request('/admin/token', 'PUT', { token: aiToken }); setAiToken(''); cmsAlert('Token armazenado.', 'success');
       }); }}>
         <h2>Integração DeepSeek</h2>

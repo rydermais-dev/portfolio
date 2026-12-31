@@ -69,6 +69,13 @@
 .cms label.cms-check { display:flex; align-items:center; gap:9px; font-weight:500; }
 .cms label.cms-check input { width:auto; margin:0; }
 .cms-ai-settings .cms-primary { justify-self:start; }
+.cms-example-actions { display:grid; gap:8px; justify-items:start; padding-top:12px; border-top:1px solid var(--line); }
+.cms-example-preview { max-width:760px; }
+.cms-example-preview h3 { margin:0; font-size:1.3rem; line-height:1.35; }
+.cms-example-body { max-height:55dvh; overflow:auto; padding:14px; border:1px solid var(--line); border-radius:6px; overflow-wrap:anywhere; }
+.cms-example-body :is(p,ul,ol,pre,blockquote) { margin:0 0 1em; }
+.cms-example-body :is(h1,h2,h3) { margin:1em 0 .5em; }
+.cms-example-body pre { overflow:auto; background:#f3f5f8; padding:10px; border-radius:5px; }
 .cms-review { grid-column:1/-1; grid-row:1; }
 .cms-review > div { display:flex; gap:8px; flex-wrap:wrap; }
 .cms .rich-editor { background:white; border-radius:6px; border:1px solid #aeb9c8; min-width:0; }

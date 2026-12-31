@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { cmsAlert } from './cms-alerts';
 
 type Config = {
@@ -9,6 +11,7 @@ type Config = {
   next_run_at: string | null; last_run_at: string | null; last_status: string; has_key: boolean;
 };
 type Request = (path: string, method?: string, body?: unknown) => Promise<unknown>;
+type Example = { slug: string; source: { title: string; description: string; body: string }; translation_complete: boolean };
 const statusLabels: Record<string, string> = {
   never:'Ainda não executado', running:'Em execução', success:'Concluído',
   rate_limited:'Limite de requisições atingido', missing_key:'Chave ausente',
@@ -18,11 +21,12 @@ const date = (value: string | null) => value ? new Intl.DateTimeFormat('pt-BR', 
   dateStyle:'short', timeStyle:'short'
 }).format(new Date(value)) : '—';
 
-export function GeminiSettings({ request }: { request: Request }) {
+export function GeminiSettings({ request, onOpenDraft }: { request: Request; onOpenDraft: (slug: string) => Promise<void> }) {
   const requestRef = useRef(request); requestRef.current = request;
   const [config, setConfig] = useState<Config | null>(null);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
+  const [example, setExample] = useState<Example | null>(null);
   useEffect(() => {
     let active = true;
     requestRef.current('/admin/automation').then(value => { if (active) setConfig(value as Config); })
@@ -60,6 +64,14 @@ export function GeminiSettings({ request }: { request: Request }) {
       setConfig(saved); cmsAlert('Configuração de automação salva.', 'success');
     });
   }
+  function generateExample() {
+    if (!window.confirm('Gerar um rascunho com a configuração salva? Esta ação usa a cota da API Gemini.')) return;
+    void run(async () => {
+      const result = await request('/admin/automation/example', 'POST') as Example;
+      setExample(result);
+      cmsAlert(result.translation_complete ? 'Exemplo salvo como rascunho.' : 'Rascunho salvo. A tradução ficou incompleta.', result.translation_complete ? 'success' : 'info');
+    });
+  }
   return <div className="cms-ai-settings">
     <form className="cms-box" onSubmit={saveKey}>
       <h2>Google Gemini</h2>
@@ -93,6 +105,22 @@ export function GeminiSettings({ request }: { request: Request }) {
       <p>Desativada a publicação automática, os artigos ficam como rascunhos para revisão.</p>
       <p>Próxima geração · {date(config.next_run_at)}<br />Última execução · {date(config.last_run_at)} · {statusLabels[config.last_status] || config.last_status}</p>
       <button className="cms-primary" disabled={busy}>Salvar automação</button>
+      <div className="cms-example-actions">
+        <button type="button" className="cms-secondary" disabled={busy || !config.has_key} onClick={generateExample}>
+          {busy ? 'Aguarde…' : 'Gerar exemplo agora'}
+        </button>
+        <p>Usa a configuração salva e cria um rascunho, mesmo com a automação desativada.</p>
+      </div>
     </form>}
+    {example && <section className="cms-box cms-example-preview" aria-label="Prévia do exemplo gerado">
+      <h2>Prévia do rascunho</h2>
+      <h3>{example.source.title}</h3>
+      <p>{example.source.description}</p>
+      {!example.translation_complete && <p role="status">A tradução ficou incompleta. Revise os idiomas no editor.</p>}
+      <div className="cms-example-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{example.source.body}</ReactMarkdown></div>
+      <button type="button" className="cms-primary" disabled={busy} onClick={() => void run(() => onOpenDraft(example.slug))}>
+        Abrir no editor
+      </button>
+    </section>}
   </div>;
 }
