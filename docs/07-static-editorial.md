@@ -6,6 +6,8 @@ O editor aceita capas por upload, área de transferência ou seleção de imagen
 
 Cada navegador recebe um identificador aleatório persistido no armazenamento local. O banco mantém uma reação por identificador e notícia. O leitor pode trocar sua reação na página do artigo. A listagem mostra as três reações mais frequentes e suas contagens. Limpar o armazenamento ou usar outro navegador gera uma nova identificação.
 
+A bandeja de reações abre ao passar o mouse, clicar ou tocar. O toque prolongado permite deslizar até uma reação e soltar para selecionar. A interface oferece Gostei, Amei, Divertido e Surpreendente. Reações anteriores continuam preservadas no banco.
+
 O voto exige validação do Turnstile no servidor com a ação `post_reaction`, além de limites por endereço e globais. Configure um widget Cloudflare no modo Managed para permitir interação quando solicitada. O build usa `NEXT_PUBLIC_REACTIONS_TURNSTILE_SITE_KEY`, com alternativa para a chave pública do login. A API usa `REACTIONS_TURNSTILE_SECRET_KEY`, com alternativa para `TURNSTILE_SECRET_KEY`, e valida `TURNSTILE_HOSTNAME`. As chaves pública e secreta devem pertencer ao mesmo widget.
 
 O frontend usa `output: 'export'` e gera `out/` com páginas por idioma. O Railway Website detecta a exportação Next e publica os arquivos na borda. A página inicial escolhe o idioma pelo cookie ou pelas preferências do navegador. Regras de `_redirects` encaminham caminhos sem idioma à página de seleção. Rotas desconhecidas recebem 404.
