@@ -55,6 +55,10 @@ try {
   if ((await validated.json()).title !== translation.title) throw new Error('Tradução inválida');
   await check('/admin/translations/validate', validate({ locale: 'xx', translation }), 400);
   await check('/admin/translations/validate', validate({ locale: 'en', translation: { ...translation, extra: 'invalid' } }), 422);
+  const batch = Object.fromEntries(['pt-PT','en','es','de','fr','ja-JP','ko','ru'].map(l => [l, translation]));
+  const batchResult = await check('/admin/translations/validate-batch', validate({ source_locale: 'pt-BR', translations: batch }));
+  if (Object.keys(await batchResult.json()).length !== 8) throw new Error('Lote incompleto');
+  await check('/admin/translations/validate-batch', validate({ source_locale: 'pt-BR', translations: { en: translation } }), 400);
   await check('/admin/translate', validate({ source: translation, source_locale: 'en', locale: 'en' }), 400);
   const upload = await check('/admin/media?filename=' + filename, { method: 'POST',
     headers: { 'Content-Type': 'application/octet-stream' }, body: png() });

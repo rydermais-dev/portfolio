@@ -8,7 +8,7 @@ O fluxo organiza a listagem de posts, a edição, a publicação e as configura�
 
 O aceite inclui navegação por teclado, estados de carregamento e erro, preservação de alterações não salvas e uso em telas estreitas. A publicação de uma revisão exige `bun run typecheck`, build estático e verificação visual do login e da edição.
 
-Em **Idiomas**, o editor escolhe o idioma original e o destino para gerar uma proposta pela API ou copiar um prompt para um agente. A resposta do agente deve ser um objeto JSON com `title`, `description` e `body`. A API autenticada valida a estrutura e as referências de mídia antes da confirmação. O modo manual permite editar os nove idiomas. A confirmação aplica a tradução ao editor e o salvamento do post persiste os dados.
+Em **Idiomas**, o editor escolhe o idioma original e o destino para gerar uma proposta pela API. O prompt para um agente solicita os outros oito idiomas em uma única resposta JSON, indexada pelos códigos de idioma. Cada valor contém `title`, `description` e `body`. A API autenticada valida o conjunto completo e as referências de mídia antes da confirmação. O editor pode revisar cada idioma do lote ou descartar o lote. O modo manual permite editar os nove idiomas. A confirmação aplica as traduções ao editor e o salvamento do post persiste os dados.
 
 ### Administração local no Windows
 

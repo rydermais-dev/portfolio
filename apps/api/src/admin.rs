@@ -57,6 +57,32 @@ pub struct TranslationImport {
     locale: String,
     translation: PostText,
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TranslationBatch {
+    source_locale: String,
+    translations: BTreeMap<String, PostText>,
+}
+
+pub async fn validate_translation_batch(
+    State(pool): State<PgPool>,
+    headers: HeaderMap,
+    Json(input): Json<TranslationBatch>,
+) -> Result<Json<BTreeMap<String, PostText>>, Error> {
+    authorize(&pool, &headers).await?;
+    if !LOCALES.contains(&input.source_locale.as_str())
+        || input.translations.len() != LOCALES.len() - 1
+        || input
+            .translations
+            .keys()
+            .any(|l| l == &input.source_locale || !LOCALES.contains(&l.as_str()))
+        || input.translations.values().any(|text| !valid_text(text))
+    {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    crate::media::references(input.translations.values().map(|text| text.body.as_str()))?;
+    Ok(Json(input.translations))
+}
 
 pub async fn validate_translation(
     State(pool): State<PgPool>,

@@ -151,6 +151,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             axum::routing::post(admin::validate_translation),
         )
         .route(
+            "/admin/translations/validate-batch",
+            axum::routing::post(admin::validate_translation_batch),
+        )
+        .route(
             "/admin/media",
             get(media::list)
                 .post(media::upload)
