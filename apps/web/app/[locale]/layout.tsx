@@ -11,6 +11,9 @@ import '@moduix/react/style.css';
 import '@fontsource-variable/inter';
 import '../style.css';
 import '../project-detail.css';
+import '../liquid-glass.css';
+import '../editorial-design.css';
+import '../hero-review.css';
 
 export const metadata: Metadata = {
   title: { default: 'Wellington do Nascimento', template: '%s · Wellington do Nascimento' },

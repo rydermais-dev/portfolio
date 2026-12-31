@@ -46,3 +46,11 @@ A timeline de /about agrupa eventos por ano e usa marcadores coloridos, etiqueta
 A iluminação acompanha a proximidade do ponteiro em até 110 pixels de botões, links, seletores e cartões visíveis, revelando a borda e intensificando o efeito ao pressionar. O cálculo é limitado a um quadro por atualização; teclado mantém foco visível e dispositivos sem mouse mantêm estados convencionais.
 
 O hero mantém a malha interativa, com trilhas horizontais e verticais alinhadas aos pontos e brilho pontual ocasional. O Sobre mim usa a foto atual do LinkedIn, paleta quente e um halo próprio; a home mantém a foto anterior. A animação respeita movimento reduzido.
+
+### R01 · Revisão Liquid Glass Fluent
+
+A interface usa fundos claros e escuros com luz violeta e azul, superfícies translúcidas com bordas claras e sombra suave, e navegação em cápsula. O cabeçalho permanece fixado durante a rolagem. A timeline mantém marcadores por ano e destaca a experiência na linha de leitura, com a cor da organização. Em telas estreitas, a navegação usa o drawer e a timeline usa anos compactos. O retrato e seus efeitos de profundidade e iluminação continuam disponíveis. Os cards de projetos preservam a inclinação e as camadas animadas.
+
+### R03 · Cobertura de interface
+
+Os nove idiomas cobrem os controles e textos de interface da home, projetos, certificados, blog, contato e currículo. Artigos, registros profissionais e estudos de caso usam a tradução disponível e identificam o idioma original quando necessário. A revisão editorial integral desses conteúdos permanece separada.

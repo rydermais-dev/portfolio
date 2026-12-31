@@ -4,6 +4,7 @@ import { https, translate, type Locale } from '../content';
 import { withPortfolioSource } from './outbound-link';
 import projects from '../content/projects.json';
 import { projectStories, type ProjectBlock } from '../content/project-stories';
+import { projectFocus, projectLabel } from '../content/project-labels';
 import { Icon } from './material-icon';
 import { HeroLight } from './hero-light';
 
@@ -21,9 +22,8 @@ const labels = {
   ru: ['На этой странице', 'Следующий проект'],
 } satisfies Record<Locale, [string, string]>;
 
-function localized(value: Partial<Record<Locale, string>>, locale: Locale) {
-  const lang = value[locale] ? locale : 'pt-BR';
-  return { lang, children: value[lang] };
+function localized(value: { 'pt-BR': string } & Partial<Record<Locale, string>>, locale: Locale) {
+  return projectLabel(value, locale);
 }
 
 type StoryImage = Extract<ProjectBlock, { type: 'feature' }>['image'];
@@ -71,7 +71,7 @@ export function ProjectDetail({ project, locale }: { project: Project; locale: L
             <h1>{project.title}</h1>
             <p {...localized(story?.summary ?? project.description, locale)} />
             {story && story.focus.length > 0 && <ul className="case-focus">
-              {story.focus.map((item) => <li key={item}>{item}</li>)}
+              {story.focus.map((item) => <li key={item}>{projectFocus(item, locale)}</li>)}
             </ul>}
             {(website || code) && <div className="case-actions">
               {website && <a className="ui-button ui-button--light" href={withPortfolioSource(website)}>{translate(locale, 'html.home.visit')} <Icon name="arrow_outward" /></a>}

@@ -146,7 +146,7 @@ export function RevealLight() {
     let frame = 0;
     let position: { x: number; y: number } | null = lastPointer.current;
     let touchTimer: ReturnType<typeof setTimeout> | undefined;
-    const zones = document.querySelectorAll('.home-hero, .playground, .career-timeline, .home-next, .contact-page, .footer');
+    const zones = document.querySelectorAll('.home-hero, .playground, .career-timeline, .home-next, .contact-page, .page-projects, .page-certifications, .case-page, .footer');
     const visibility = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) activeZones.add(entry.target);

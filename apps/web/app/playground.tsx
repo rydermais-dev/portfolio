@@ -6,6 +6,7 @@ import { Button } from '@moduix/react/button';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { translate, type Locale } from '../content';
+import { editorial } from '../content/editorial';
 import projects from '../content/projects.json';
 import { ProjectCard } from './project-card';
 import { HeroText } from './hero-text';
@@ -72,7 +73,7 @@ export function Playground({ locale }: { locale: Locale }) {
         </div>
         <Button type="button" className="ui-button ui-button--icon-light carousel-arrow carousel-arrow-next" aria-label={translate(locale, 'html.home.nextFeatured')} onClick={() => select(selected + 1)}><Icon name="chevron_right" /></Button>
         </div>
-        <div className="carousel-pagination" aria-label="Escolher destaque">
+        <div className="carousel-pagination" aria-label={editorial(locale)[20]}>
           {featuredProjects.map((item, index) => <button key={item.id} type="button" className="ui-button carousel-pill" aria-label={item.title + ' · ' + (index + 1) + ' / ' + featuredProjects.length} aria-current={selected === index ? 'true' : undefined} onClick={() => select(index)}>
             {selected === index && <span key={timerKey + '-' + String(running)} className={'carousel-progress' + (running ? ' is-running' : '')} />}
           </button>)}

@@ -29,3 +29,14 @@ Cada entrega começa com requisito e contrato escrito, usa uma branch própria e
 - Copy do TIVO está preenchido para os nove locales. Imagens geradas a partir da referência de interface enviada; números e workspace nelas são dados ilustrativos.
 - Verificação: `bun run typecheck`, `bun run build`, conferir rota `/pt-BR/project/tivo`, carousel e assets em desktop/mobile.
 - Auditoria restante de textos hard-coded está separada no commit seguinte desta entrega.
+
+### Revisão visual Liquid Glass Fluent
+
+- Tokens e superfícies compartilhados em `apps/web/app/liquid-glass.css`, carregados pelo layout localizado.
+- Mantidos o retrato interativo, os cards 3D, o drawer, o seletor de idioma e a timeline com destaque por rolagem.
+- Textos de interface complementares em `apps/web/content/editorial.ts` para os nove idiomas.
+- Verificação local com `bun run typecheck` e `bun run build` em `apps/web`. A avaliação visual inclui desktop, mobile e ambos os temas. Conteúdo editorial sem tradução mantém a identificação do idioma original.
+
+### Cobertura dos estudos de caso
+
+Os estudos usam os textos originais e as traduções existentes de TIVO. Para os demais, títulos, parágrafos e descrições de imagens são complementados por `content/project-labels.ts` nos nove idiomas. A identificação `lang` acompanha cada trecho. Termos técnicos e nomes próprios permanecem no original.

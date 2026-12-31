@@ -1,3 +1,4 @@
+import { interfaceTranslation, profileTranslation } from './editorial';
 import ptBR from './pt-BR.json';
 import ptPT from './pt.json';
 import en from './en.json';
@@ -23,6 +24,8 @@ export function isLocale(value: string): value is Locale {
 }
 
 export function translate(locale: Locale, key: string): string {
+  const interfaceCopy = interfaceTranslation(locale, key) ?? profileTranslation(locale, key);
+  if (interfaceCopy) return interfaceCopy;
   function find(source: unknown) {
     return key.split('.').reduce<unknown>((value, part) => value && typeof value === 'object'
       ? (value as Record<string, unknown>)[part] : undefined, source);

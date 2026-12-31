@@ -1,0 +1,60 @@
+.projects-masthead {
+  display:grid;
+  grid-template-columns:1.25fr .75fr;
+  align-items:center;
+  gap:2rem;
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  padding:clamp(28px,5vw,76px);
+  margin-bottom:clamp(28px,4vw,60px);
+  border:1px solid var(--edge);
+  border-radius:var(--radius);
+  background:radial-gradient(ellipse at 85% 30%,var(--aura),transparent 65%),var(--glass);
+  box-shadow:var(--glass-shadow);
+}
+.projects-masthead h1,.cv-heading h1 {
+  font-weight:640;
+  letter-spacing:-.065em;
+  line-height:1.02;
+  text-wrap:balance;
+}
+.projects-masthead .editorial-lead { margin:1rem 0 0; }
+.projects-masthead-art { position:relative; height:clamp(135px,18vw,260px); perspective:700px; }
+.projects-masthead-art i {
+  position:absolute;
+  inset:14% 10%;
+  border:1px solid var(--edge);
+  border-radius:22px;
+  background:linear-gradient(145deg,var(--soft),var(--aura));
+  box-shadow:var(--glass-shadow);
+  transform:rotateY(-24deg) rotateX(12deg) rotate(-10deg);
+}
+.projects-masthead-art i:nth-child(1) { transform:translate(-14%,15%) rotateY(-24deg) rotateX(12deg) rotate(-10deg); opacity:.55; }
+.projects-masthead-art i:nth-child(2) { transform:translate(-5%,6%) rotateY(-24deg) rotateX(12deg) rotate(-10deg); opacity:.8; }
+.cert-hero {
+  border:1px solid var(--edge);
+  border-radius:var(--radius);
+  background:radial-gradient(ellipse at 85% 30%,var(--aura),transparent 65%),var(--glass);
+  box-shadow:var(--glass-shadow);
+}
+.cert-hero-copy h1 { color:var(--ink); font-weight:640; }
+.cv-heading {
+  padding:clamp(24px,4vw,60px);
+  border:1px solid var(--edge);
+  border-radius:var(--radius);
+  background:radial-gradient(ellipse at 90% 10%,var(--aura),transparent 60%),var(--glass);
+  box-shadow:var(--glass-shadow);
+}
+.cv-heading .page-kicker { margin:0 0 1rem; }
+.cv-entries article {
+  border-left:2px solid color-mix(in srgb,var(--accent) 35%,transparent);
+  padding-left:clamp(16px,2vw,30px);
+}
+@media(max-width:700px) {
+  .projects-masthead { grid-template-columns:1fr; gap:12px; }
+  .projects-masthead-art { height:115px; width:65%; justify-self:center; }
+}
+@media print {
+  .cv-heading { background:none; box-shadow:none; border:0; padding:0 0 1rem; }
+}
