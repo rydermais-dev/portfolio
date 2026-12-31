@@ -1,0 +1,13 @@
+# Website estático e gestão editorial
+
+O frontend usa `output: 'export'` e gera `out/` com páginas por idioma. O Railway Website detecta a exportação Next e publica os arquivos na borda. A página inicial escolhe o idioma pelo cookie ou pelas preferências do navegador. Regras de `_redirects` encaminham caminhos sem idioma à página de seleção. Rotas desconhecidas recebem 404.
+
+O serviço Rust mantém os posts no Postgres. A API pública entrega somente posts publicados e um snapshot JSON de notícias. O snapshot é atualizado sob demanda a cada 15 minutos e conserva a última resposta válida quando possível. O frontend usa cache local de posts por cinco minutos e o JSON exportado como alternativa para notícias. O build pode atualizar o snapshot com `NEWS_SNAPSHOT_URL`.
+
+O nome do footer abre o acesso editorial após três cliques rápidos em “do”, exclusivamente na página de blog. A rota editorial exige autenticação na API. Sessões têm duração de oito horas e são armazenadas como hashes. O login possui limite de tentativas. Credenciais são configuradas em `ADMIN_USERNAME` e `ADMIN_PASSWORD` no serviço da API. `ADMIN_ENCRYPTION_KEY` contém uma chave hexadecimal de 32 bytes para criptografar o token DeepSeek no banco. Preserve a chave em backup seguro para recuperar tokens após restauração.
+
+O painel permite criar rascunhos, editar e publicar posts e revisar traduções. A tradução envia o conteúdo à DeepSeek apenas após a ação do editor. O resultado pode ser editado e exige confirmação antes de salvar. O token nunca é retornado ao navegador.
+
+`NEXT_PUBLIC_CONTENT_API` aponta para o endereço HTTPS da API durante o build estático. Mudanças de configuração exigem novo build. A API precisa de `DATABASE_URL` e aplica as migrações na inicialização. A importação inicial dos artigos existentes não sobrescreve edições posteriores.
+
+O domínio personalizado precisa ser associado ao Website e ter seu DNS atualizado quando houver acesso à zona. Preserve o serviço anterior até confirmar o certificado e o retorno das rotas públicas.

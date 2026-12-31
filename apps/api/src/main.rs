@@ -1,8 +1,16 @@
-use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
+use axum::{
+    Json, Router,
+    extract::State,
+    http::{StatusCode, header},
+    response::{IntoResponse, Response},
+    routing::get,
+};
 use serde::Serialize;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::{env, time::Duration};
 use tokio::net::TcpListener;
+use tower_http::cors::{AllowOrigin, CorsLayer};
+mod admin;
 
 #[derive(Serialize, sqlx::FromRow)]
 struct News {
@@ -13,7 +21,10 @@ struct News {
 }
 
 async fn ready(State(pool): State<PgPool>) -> StatusCode {
-    match sqlx::query_scalar::<_, i32>("SELECT 1").fetch_one(&pool).await {
+    match sqlx::query_scalar::<_, i32>("SELECT 1")
+        .fetch_one(&pool)
+        .await
+    {
         Ok(_) => StatusCode::OK,
         Err(_) => StatusCode::SERVICE_UNAVAILABLE,
     }
@@ -31,6 +42,55 @@ async fn news(State(pool): State<PgPool>) -> Result<Json<Vec<News>>, StatusCode>
     .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)
 }
 
+async fn news_snapshot(State(pool): State<PgPool>) -> Response {
+    let cached = sqlx::query_as::<_, (String, bool)>(
+        "SELECT payload, updated_at > now() - interval '15 minutes'
+         FROM news_snapshots WHERE name = 'news'",
+    )
+    .fetch_optional(&pool)
+    .await
+    .ok()
+    .flatten();
+    let fresh = cached.as_ref().is_some_and(|(_, fresh)| *fresh);
+    let payload = if fresh {
+        cached.map(|(payload, _)| payload)
+    } else {
+        let result = sqlx::query_as::<_, News>(
+            "SELECT slug, title, summary, url FROM news
+             WHERE published_at <= now() ORDER BY published_at DESC, slug LIMIT 30",
+        )
+        .fetch_all(&pool)
+        .await;
+        match result {
+            Ok(items) => match serde_json::to_string(&items) {
+                Ok(json) => {
+                    let _ = sqlx::query(
+                        "INSERT INTO news_snapshots (name, payload) VALUES ('news', $1)
+                         ON CONFLICT (name) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()"
+                    ).bind(&json).execute(&pool).await;
+                    Some(json)
+                }
+                Err(_) => cached.map(|(payload, _)| payload),
+            },
+            Err(_) => cached.map(|(payload, _)| payload),
+        }
+    };
+    match payload {
+        Some(json) => (
+            [
+                (header::CONTENT_TYPE, "application/json; charset=utf-8"),
+                (
+                    header::CACHE_CONTROL,
+                    "public, max-age=60, s-maxage=900, stale-while-revalidate=3600",
+                ),
+            ],
+            json,
+        )
+            .into_response(),
+        None => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let database_url = env::var("DATABASE_URL")?;
@@ -41,6 +101,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .idle_timeout(Duration::from_secs(60))
         .connect_lazy(&database_url)?;
     sqlx::migrate!().run(&pool).await?;
+    admin::seed(&pool).await?;
 
     let port = env::var("PORT").unwrap_or_else(|_| "8080".into()).parse()?;
     let listener = TcpListener::bind((std::net::Ipv6Addr::UNSPECIFIED, port)).await?;
@@ -48,6 +109,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/healthz", get(|| async { StatusCode::NO_CONTENT }))
         .route("/readyz", get(ready))
         .route("/v1/news", get(news))
+        .route("/v1/snapshots/news", get(news_snapshot))
+        .route("/v1/posts", get(admin::public_list))
+        .route("/admin/login", axum::routing::post(admin::login))
+        .route("/admin/logout", axum::routing::post(admin::logout))
+        .route("/admin/posts", get(admin::list).post(admin::create))
+        .route("/admin/posts/{slug}", axum::routing::put(admin::update))
+        .route("/admin/token", axum::routing::put(admin::save_token))
+        .route("/admin/translate", axum::routing::post(admin::translate))
+        .layer(axum::extract::DefaultBodyLimit::max(1_000_000))
+        .layer(
+            CorsLayer::new()
+                .allow_origin(AllowOrigin::any())
+                .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
+                .allow_methods([
+                    axum::http::Method::GET,
+                    axum::http::Method::POST,
+                    axum::http::Method::PUT,
+                ]),
+        )
         .with_state(pool);
     println!("portfolio-api listening on port {port}");
     axum::serve(listener, app).await?;

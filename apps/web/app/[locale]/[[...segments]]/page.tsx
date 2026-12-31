@@ -5,7 +5,10 @@ import { localizedPost } from '../../../content/post-translations';
 import remarkGfm from 'remark-gfm';
 import { careerDescription, careerRole, careerTerm, careerDate } from '../../../content/career-translations';
 import Link from 'next/link';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
+import { AboutRedirect } from '../../about-redirect';
+import { LiveBlog, LiveArticle } from '../../editorial-live';
+import { AdminPanel } from '../../admin-panel';
 import type { Metadata } from 'next';
 import Markdown from 'react-markdown';
 import { withPortfolioSource } from '../../outbound-link';
@@ -35,7 +38,7 @@ const links = [
   ['blog', 'menu.blog'], ['contact', 'menu.contact'],
 ];
 const linkedIn = withPortfolioSource('https://www.linkedin.com/in/wellnas/');
-const staticRoutes = [[], ...links.map(([slug]) => [slug]), ['cv'], ['about', 'personality-test'],
+const staticRoutes = [[], ...links.map(([slug]) => [slug]), ['cv'], ['admin'], ['blog', 'read'], ['about', 'personality-test'],
   ...projects.map(({ id }) => ['project', id]), ...posts.map(({ slug }) => ['blog', slug])];
 
 export function generateStaticParams() {
@@ -78,7 +81,9 @@ export default async function Page({ params }: Props) {
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const groupedTimeline = Object.entries(Object.groupBy([...timeline].sort((a, b) => (b.startDate ?? b.formationStartDate ?? '').localeCompare(a.startDate ?? a.formationStartDate ?? '')), (entry) => (entry.startDate ?? entry.formationStartDate ?? '').slice(0, 4) || '—')).sort(([a], [b]) => b.localeCompare(a));
 
-  if (section === 'about' && !slug) permanentRedirect(path('#sobre-mim'));
+  if (section === 'about' && !slug) return <AboutRedirect locale={locale} />;
+  if (section === 'admin') return <AdminPanel />;
+  if (section === 'blog' && slug === 'read') return <section className="wrap section"><LiveArticle locale={locale} /></section>;
 
   if (!section) return <>
     <div className="home-showcase">
@@ -162,6 +167,7 @@ export default async function Page({ params }: Props) {
     {section === 'certifications' && <CertificateGallery locale={locale} />}
     {section === 'blog' && !slug && <>
       <header className="journal-masthead"><h1>{e[5]}</h1><p>{e[6]}</p></header>
+      <LiveBlog locale={locale}><>
       {featuredPost && <article className="journal-feature">
         <div className="journal-feature-copy"><p className="journal-meta"><time dateTime={featuredPost.date}>{date.format(new Date(featuredPost.date))}</time> · {readingMinutes(featuredPost.body)} {e[12]}</p>
           <h2><Link href={path('/blog/' + featuredPost.slug)}>{featuredPost.title}</Link></h2>
@@ -174,18 +180,19 @@ export default async function Page({ params }: Props) {
         {post.date && <time dateTime={post.date}>{date.format(new Date(post.date))}</time>}
         <div><h3><Link href={path('/blog/' + post.slug)}>{post.title} <Icon name="arrow_outward" /></Link></h3><p>{post.description} · {readingMinutes(post.body)} {e[12]}</p></div>
       </article>)}</div>
+      </></LiveBlog>
       <News />
       <div className="journal-follow"><div><h2>{e[9]}</h2><p>{e[10]}</p></div><a className="ui-button ui-button--light" href={linkedIn}>{e[11]} <Icon name="arrow_outward" /></a></div>
     </>}
     {section === 'blog' && slug && localizedPosts.filter((post) => post.slug === slug).map((post) =>
-      <article className="article journal-article" key={post.slug}>
+      <LiveArticle locale={locale} slug={post.slug} key={post.slug}><article className="article journal-article">
         <Link href={path('/blog')}><Icon name="arrow_back" /> {t('menu.blog')}</Link>
         <header><h1>{post.title}</h1><p className="journal-meta">Wellington do Nascimento · <time dateTime={post.date}>{date.format(new Date(post.date))}</time> · {readingMinutes(post.body)} {e[12]}</p></header>
         <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{
           a: ({ href, title, children }) => <a href={href && withPortfolioSource(href)} title={title}>{children}</a>,
         }}>{post.body}</Markdown>
         <aside className="article-next"><h2>{e[13]}</h2>{localizedPosts.filter((other) => other.slug !== slug).map((other) => <Link key={other.slug} href={path('/blog/' + other.slug)}>{other.title} <Icon name="arrow_outward" /></Link>)}</aside>
-      </article>)}
+      </article></LiveArticle>)}
     {section === 'contact' && <div className="contact-page">
       <header className="contact-hero">
         <div className="contact-hero-copy"><h1>{e[14]}</h1><p>{e[15]}</p></div>

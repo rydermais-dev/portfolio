@@ -4,8 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "bun --bun next dev",
-    "start": "bun --bun next start",
-    "build": "bun --bun next build",
+    "build": "bun --bun next build && bun scripts/finalize-static.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
