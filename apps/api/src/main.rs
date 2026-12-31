@@ -11,6 +11,7 @@ use std::{env, time::Duration};
 use tokio::net::TcpListener;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 mod admin;
+mod media;
 
 #[derive(Serialize, sqlx::FromRow)]
 struct News {
@@ -117,6 +118,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/admin/posts/{slug}", axum::routing::put(admin::update))
         .route("/admin/token", axum::routing::put(admin::save_token))
         .route("/admin/translate", axum::routing::post(admin::translate))
+        .route(
+            "/admin/media",
+            get(media::list)
+                .post(media::upload)
+                .layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)),
+        )
+        .route("/media/{id}/{size}", get(media::serve))
         .layer(axum::extract::DefaultBodyLimit::max(1_000_000))
         .layer(
             CorsLayer::new()

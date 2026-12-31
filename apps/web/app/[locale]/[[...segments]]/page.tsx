@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AboutRedirect } from '../../about-redirect';
 import { LiveBlog, LiveArticle } from '../../editorial-live';
-import { JournalFeature } from '../../journal-feature';
+import { JournalFeature, JournalMasthead } from '../../journal-feature';
 import { AdminPanel } from '../../admin-panel';
 import type { Metadata } from 'next';
 import Markdown from 'react-markdown';
@@ -167,7 +167,7 @@ export default async function Page({ params }: Props) {
     {section === 'projects' && <><header className="projects-masthead"><div><h1>{heading}</h1><p className="editorial-lead">{e[19]}</p></div><div className="projects-masthead-art" aria-hidden="true"><i /><i /><i /></div></header><div className="cards">{projects.map((project) => <ProjectCard key={project.id} project={project} locale={locale} visitLabel={t('html.home.visit')} />)}</div></>}
     {section === 'certifications' && <CertificateGallery locale={locale} />}
     {section === 'blog' && !slug && <>
-      <header className="journal-masthead"><h1>{e[5]}</h1><p>{e[6]}</p></header>
+      <JournalMasthead title={e[5]} description={e[6]} />
       <LiveBlog locale={locale}><>
       {featuredPost && <JournalFeature title={featuredPost.title} description={featuredPost.description}
         href={path('/blog/' + featuredPost.slug)} label={e[8]}

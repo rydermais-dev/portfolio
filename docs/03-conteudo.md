@@ -60,3 +60,11 @@ O institucional local (`http://localhost:3030/institucional`, conferido em 2026-
 O card da home segue três camadas: fundo SVG navy/teal leve com uma rede de ícones de módulos sem texto, PNG da marca oficial TIVO ao centro e mockup transparente desktop/mobile animado no hover. A rota de detalhe usa capa de dashboard e mockup responsivo, ambos WebP. O projeto fica em primeiro lugar no catálogo e no carrossel da home. A URL externa mantém `utm_source=wellnas_portfolio`; o helper não deve sobrescrever parâmetros UTM que o catálogo já fornece.
 
 Aceite específico: fundo do card não compete com a logo; ícones e ligações não contêm palavras; foreground aparece só em hover/foco ou ativação automática do slide, respeitando movimento reduzido; imagens de detalhe são descritas como mockups; descrição e estudo de caso têm traduções nos nove idiomas do site.
+
+### Biblioteca editorial
+
+O editor aceita arquivos JPEG, PNG e WebP estáticos de até 8 MiB e 24 MP. O backend valida o formato, corrige a orientação, remove metadados ao recodificar e gera WebP de até 480, 960 e 1600 pixels, sem ampliar a imagem. O SHA-256 do arquivo identifica duplicatas.
+
+As variantes ficam em `editorial/images/{prefixo}/{sha256}/{tamanho}.webp`. O PostgreSQL registra o nome original, as dimensões, o tamanho e as chaves. A relação entre posts e imagens é mantida em `editorial_post_media` durante o salvamento. O bucket permanece privado. Imagens públicas exigem vínculo com um post publicado e usam URLs assinadas temporárias. A biblioteca autenticada disponibiliza prévias de rascunhos.
+
+Uploads interrompidos e imagens sem vínculo ficam registrados. Ao abrir a biblioteca, a limpeza remove até 20 registros sem uso com mais de sete dias, junto com suas variantes. Imagens vinculadas a rascunhos ou posts publicados são preservadas. Salve o post antes desse prazo para manter a imagem. Uma falha no armazenamento mantém o registro para nova tentativa.

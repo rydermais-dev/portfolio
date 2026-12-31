@@ -5,6 +5,7 @@ import { contentApi, type EditorialPost, type PostText } from './editorial-live'
 import type { Locale } from '../content';
 import { Icon } from './material-icon';
 import { Turnstile } from './turnstile';
+import { RichEditor } from './rich-editor';
 
 const locales: Locale[] = ['pt-BR','pt-PT','en','es','de','fr','ja-JP','ko','ru'];
 const blank = (): PostText => ({ title: '', description: '', body: '' });
@@ -15,6 +16,7 @@ export function AdminPanel() {
   const [posts, setPosts] = useState<EditorialPost[]>([]);
   const [post, setPost] = useState<EditorialPost>(emptyPost);
   const [existing, setExisting] = useState(false);
+  const [editorVersion, setEditorVersion] = useState(0);
   const [locale, setLocale] = useState<Locale>('pt-BR');
   const [proposal, setProposal] = useState<PostText | null>(null);
   const [message, setMessage] = useState('');
@@ -71,7 +73,7 @@ export function AdminPanel() {
     setProposal(null);
     setPost(p => ({ ...p, translations: { ...p.translations, [locale]: { ...(p.translations[locale] || blank()), [field]: value } } }));
   }
-  function selectPost(p: EditorialPost) { setPost(structuredClone(p)); setExisting(true); setLocale('pt-BR'); setProposal(null); }
+  function selectPost(p: EditorialPost) { setEditorVersion(v => v + 1); setPost(structuredClone(p)); setExisting(true); setLocale('pt-BR'); setProposal(null); }
   async function save() {
     await request(existing ? '/admin/posts/' + encodeURIComponent(post.slug) : '/admin/posts', existing ? 'PUT' : 'POST', post);
     localStorage.removeItem('portfolio-public-posts-v1');
@@ -97,7 +99,7 @@ export function AdminPanel() {
       <button className="admin-submit" disabled={busy || !challenge}>{busy ? 'Entrando…' : 'Entrar'} <Icon name="arrow_forward" /></button>
     </form></div></div> : <>
       <div className="admin-actions">
-        <button onClick={() => { setPost(emptyPost()); setExisting(false); setLocale('pt-BR'); setProposal(null); }}>Novo post</button>
+        <button onClick={() => { setEditorVersion(v => v + 1); setPost(emptyPost()); setExisting(false); setLocale('pt-BR'); setProposal(null); }}>Novo post</button>
         <button onClick={() => void run(async () => {
           try { await request('/admin/logout', 'POST'); } finally { sessionStorage.removeItem('editor-session'); setToken(''); }
         })}>Sair</button>
@@ -113,7 +115,7 @@ export function AdminPanel() {
           </select></label>
           <label>Título<input value={copy.title} onChange={e => edit('title', e.target.value)} /></label>
           <label>Resumo<input value={copy.description} onChange={e => edit('description', e.target.value)} /></label>
-          <label>Conteúdo Markdown<textarea rows={16} value={copy.body} onChange={e => edit('body', e.target.value)} /></label>
+          <div className="rich-field"><span>Conteúdo</span><RichEditor key={editorVersion + ':' + locale} value={copy.body} token={token} onChange={v => edit('body', v)} /></div>
           {locale !== 'pt-BR' && <button disabled={busy} onClick={() => void run(async () => {
             setProposal(await request('/admin/translate', 'POST', { source: post.translations['pt-BR'], locale }));
           })}>Gerar tradução com DeepSeek</button>}
@@ -121,7 +123,7 @@ export function AdminPanel() {
             {(['title','description','body'] as const).map(field => <label key={field}>{field}
               <textarea rows={field === 'body' ? 12 : 2} value={proposal[field]} onChange={e => setProposal({ ...proposal, [field]: e.target.value })} />
             </label>)}
-            <button onClick={() => { setPost(p => ({ ...p, translations: { ...p.translations, [locale]: proposal } })); setProposal(null); }}>Confirmar tradução</button>
+            <button onClick={() => { setEditorVersion(v => v + 1); setPost(p => ({ ...p, translations: { ...p.translations, [locale]: proposal } })); setProposal(null); }}>Confirmar tradução</button>
             <button onClick={() => setProposal(null)}>Descartar</button>
           </div>}
           <label><input type="checkbox" checked={post.published} onChange={e => setPost({ ...post, published: e.target.checked })} /> Publicado</label>
@@ -138,3 +140,4 @@ export function AdminPanel() {
     </>}
   </section>;
 }
+

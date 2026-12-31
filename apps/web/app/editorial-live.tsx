@@ -69,6 +69,13 @@ export function LiveArticle({ locale, slug, children }: { locale: Locale; slug?:
   return <article className="article journal-article">
     <Link href={'/' + locale + '/blog/'}>← Blog</Link>
     <header><h1>{copy.title}</h1><p className="journal-meta">Wellington do Nascimento</p></header>
-    <Markdown skipHtml remarkPlugins={[remarkGfm]}>{copy.body}</Markdown>
+    <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{ img: ({src,alt}) => {
+      const url = typeof src === 'string' ? src : '';
+      const match = url.match(/^(.*\/media\/[a-f0-9]{64})\/(480|960|1600)$/);
+      const sizes = match ? [480,960,1600].filter(n => n <= Number(match[2])) : [];
+      return <img src={url} alt={alt || ''} loading="lazy" decoding="async"
+        srcSet={match ? sizes.map(n => match[1] + '/' + n + ' ' + n + 'w').join(', ') : undefined}
+        sizes="(max-width: 700px) 92vw, 68ch" />;
+    } }}>{copy.body}</Markdown>
   </article>;
 }

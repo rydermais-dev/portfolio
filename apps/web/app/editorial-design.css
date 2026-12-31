@@ -181,3 +181,25 @@
   .contact-hero .contact-tile small { font-size: .82rem; }
   .contact-hero .contact-tile > span:first-child { flex-basis: 36px; height: 36px; }
 }
+
+.journal-masthead--illustrated { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); align-items:center; gap:clamp(1.5rem,4vw,4rem); padding:clamp(1.5rem,4vw,4rem); border:1px solid var(--line); border-radius:var(--radius); background:linear-gradient(125deg,var(--soft),transparent 75%); }
+.journal-masthead--illustrated .journal-feature-art { min-height:clamp(12rem,22vw,22rem); border-radius:var(--radius); position:relative; }
+.journal-feature { grid-template-columns:minmax(0,1fr); }
+.journal-article img { max-width:100%; height:auto; border-radius:1rem; }
+.rich-editor { border:1px solid #8885; border-radius:1rem; overflow:hidden; }
+.rich-toolbar { display:flex; flex-wrap:wrap; gap:.35rem; padding:.65rem; border-bottom:1px solid #8884; }
+.rich-editor button { cursor:pointer; }
+.rich-toolbar button,.rich-library button { border:1px solid #8885; border-radius:.55rem; padding:.4rem .65rem; color:inherit; background:var(--soft,transparent); }
+.rich-editor .tiptap { min-height:20rem; padding:1.2rem; outline:none; line-height:1.7; }
+.rich-editor .tiptap img,.rich-library img { max-width:100%; height:auto; border-radius:.5rem; }
+.rich-editor .tiptap table { border-collapse:collapse; width:100%; }
+.rich-editor .tiptap :is(td,th) { border:1px solid #8886; padding:.4rem; }
+.rich-editor textarea { width:100%; }
+.rich-field { display:grid; gap:.5rem; min-width:0; }
+.rich-library { padding:1rem; border-top:1px solid #8885; }
+.rich-library-head { display:flex; justify-content:space-between; align-items:center; }
+.rich-library-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:.5rem; margin:1rem 0; }
+.rich-library-grid img { width:100%; aspect-ratio:4/3; object-fit:cover; }
+.rich-library-grid span { display:block; overflow-wrap:anywhere; font-size:.8rem; }
+.rich-library button[aria-pressed=true] { outline:2px solid var(--accent); }
+@media(max-width:700px) { .journal-masthead--illustrated { grid-template-columns:minmax(0,1fr); } }

@@ -86,7 +86,7 @@ fn valid_text(t: &PostText) -> bool {
         && !t.body.trim().is_empty()
         && t.body.len() <= 100_000
 }
-async fn authorize(pool: &PgPool, headers: &HeaderMap) -> Result<(), Error> {
+pub(crate) async fn authorize(pool: &PgPool, headers: &HeaderMap) -> Result<(), Error> {
     let token = headers
         .get("authorization")
         .and_then(|v| v.to_str().ok())
@@ -269,13 +269,29 @@ async fn persist(pool: &PgPool, post: Post, create: bool) -> Result<StatusCode, 
     {
         return Err(StatusCode::BAD_REQUEST);
     }
+    let media_ids = crate::media::references(post.translations.values().map(|t| t.body.as_str()))?;
     let raw = serde_json::to_string(&post.translations).map_err(|_| StatusCode::BAD_REQUEST)?;
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    for id in &media_ids {
+        let found: Option<String> =
+            sqlx::query_scalar("SELECT id FROM editorial_media WHERE id=$1 AND ready FOR SHARE")
+                .bind(id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+        if found.is_none() {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+    }
     let result = if create {
         sqlx::query("INSERT INTO editorial_posts(slug,translations,published) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING")
-            .bind(&post.slug).bind(raw).bind(post.published).execute(pool).await
+            .bind(&post.slug).bind(raw).bind(post.published).execute(&mut *tx).await
     } else {
         sqlx::query("UPDATE editorial_posts SET translations=$2,published=$3,updated_at=now() WHERE slug=$1")
-            .bind(&post.slug).bind(raw).bind(post.published).execute(pool).await
+            .bind(&post.slug).bind(raw).bind(post.published).execute(&mut *tx).await
     }.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     if result.rows_affected() == 0 {
         return Err(if create {
@@ -284,6 +300,22 @@ async fn persist(pool: &PgPool, post: Post, create: bool) -> Result<StatusCode, 
             StatusCode::NOT_FOUND
         });
     }
+    sqlx::query("DELETE FROM editorial_post_media WHERE slug=$1")
+        .bind(&post.slug)
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    for id in media_ids {
+        sqlx::query("INSERT INTO editorial_post_media(slug,media_id) VALUES ($1,$2)")
+            .bind(&post.slug)
+            .bind(id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    }
+    tx.commit()
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     Ok(StatusCode::NO_CONTENT)
 }
 pub async fn create(
