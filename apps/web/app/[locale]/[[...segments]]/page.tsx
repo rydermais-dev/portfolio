@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AboutRedirect } from '../../about-redirect';
 import { LiveBlog, LiveArticle } from '../../editorial-live';
-import { JournalFeature, JournalMasthead } from '../../journal-feature';
+import { JournalFeature, JournalMasthead, JournalArchive } from '../../journal-feature';
 import { ArticleOpening } from '../../article-opening';
 import { AdminPanel } from '../../admin-panel';
 import type { Metadata } from 'next';
@@ -176,10 +176,7 @@ export default async function Page({ params }: Props) {
         href={path('/blog/' + featuredPost.slug)} label={e[8]}
         meta={date.format(new Date(featuredPost.date)) + ' · ' + readingMinutes(featuredPost.body) + ' ' + e[12]} />}
       {archivePosts.length > 0 && <div className="journal-heading"><h2>{e[7]}</h2></div>}
-      <div className="blog-index">{archivePosts.map((post) => <article className="card blog-entry" key={post.slug}>
-        {post.date && <time dateTime={post.date}>{date.format(new Date(post.date))}</time>}
-        <div><h3><Link href={path('/blog/' + post.slug)}>{post.title} <Icon name="arrow_outward" /></Link></h3><p>{post.description} · {readingMinutes(post.body)} {e[12]}</p></div>
-      </article>)}</div>
+      <JournalArchive entries={archivePosts.map(post => ({ title:post.title, description:post.description, href:path('/blog/' + post.slug) }))} />
       </></LiveBlog>
       <News />
       <div className="journal-follow"><div><h2>{e[9]}</h2><p>{e[10]}</p></div><a className="ui-button ui-button--light" href={linkedIn}>{e[11]} <Icon name="arrow_outward" /></a></div>

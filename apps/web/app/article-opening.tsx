@@ -16,15 +16,15 @@ export function ArticleOpening({ cover, backHref, backLabel, title, summary, met
     {hasCover && <div className="article-opening-wash" aria-hidden="true"><img src={cover} srcSet={srcSet} sizes="100vw" alt="" /></div>}
     <div className="article-opening-inner">
       <Link className="article-back" href={backHref}><Icon name="arrow_back" /> {backLabel}</Link>
-      {hasCover && <div className="article-opening-cover">
-        <img src={cover} srcSet={srcSet} sizes="(max-width: 700px) 92vw, 900px" alt="" fetchPriority="high"
-          onError={() => setFailed(cover)} />
-      </div>}
       <header className="article-opening-copy">
         <h1>{title}</h1>
         {summary && <p className="article-summary">{summary}</p>}
         <div className="journal-meta">{meta}</div>
       </header>
+      {hasCover && <div className="article-opening-cover">
+        <img src={cover} srcSet={srcSet} sizes="(max-width: 899px) 100vw, 580px" alt="" fetchPriority="high"
+          onError={() => setFailed(cover)} />
+      </div>}
     </div>
   </div>;
 }
