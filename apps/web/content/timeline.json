@@ -5,8 +5,8 @@
     "startDate": "2026-04-01",
     "company": "CSP Tech",
     "companyLink": "https://www.csptech.com.br/",
-    "jobRole": "Programador web full-stack (Node.js / .NET C# / UX)",
-    "jobDescription": "No time de inovações tecnológicas, desenvolvo interfaces e experiências de front-end, pesquiso tecnologias para novos negócios e colaboro nas soluções para clientes.",
+    "jobRole": "Programador web full-stack (Node.js / .NET C# / UX / AI Engineer)",
+    "jobDescription": "No time de Pesquisa & Desenvolvimento de Inovações Tecnológicas da CSP Tech, desenvolvo aplicações e interfaces com foco na experiência do usuário e colaboro na criação de soluções para clientes. Pesquiso oportunidades de incorporar IA aos produtos e novos negócios, explorando AI Harness, engenharia de prompts e especificações orientadas por documentos (Document-Driven Development) para apoiar o desenvolvimento e a validação de soluções.",
     "formationType": null,
     "formationRole": null,
     "formationDescription": null,
@@ -20,7 +20,11 @@
       "Node.js",
       ".NET C#",
       "UX",
-      "Front-end"
+      "Front-end",
+      "AI Engineer",
+      "AI Harness",
+      "Prompt Engineering",
+      "Document-Driven Development"
     ],
     "companyLogo": "/companies/csp.webp"
   },
@@ -31,7 +35,7 @@
     "company": "TI Safe",
     "companyLink": "https://tisafe.com.br/",
     "jobRole": "Desenvolvedor Full Stack (Pleno II) - .NET C# / React",
-    "jobDescription": "Desenvolvimento de soluções de software em cibersegurança, com atuação full stack em .NET C# e React.",
+    "jobDescription": "Desenvolvi sistemas de assistência em cibersegurança com .NET C# e React para empresas que prestam serviços essenciais à sociedade, em um contexto que exige segurança e disponibilidade. Também atuei como entrevistador, colaborei com as áreas de IA e Design e desenvolvi soluções para aprimorar processos internos.",
     "formationType": null,
     "formationRole": null,
     "formationDescription": null,
