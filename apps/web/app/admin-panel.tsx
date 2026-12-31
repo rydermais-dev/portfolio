@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { contentApi, type EditorialPost, type PostText } from './editorial-live';
 import type { Locale } from '../content';
 import { Icon } from './material-icon';
+import { Turnstile } from './turnstile';
 
 const locales: Locale[] = ['pt-BR','pt-PT','en','es','de','fr','ja-JP','ko','ru'];
 const blank = (): PostText => ({ title: '', description: '', body: '' });
@@ -20,6 +21,8 @@ export function AdminPanel() {
   const [busy, setBusy] = useState(false);
   const [aiToken, setAiToken] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [challenge, setChallenge] = useState('');
+  const [challengeVersion, setChallengeVersion] = useState(0);
   useEffect(() => { setToken(sessionStorage.getItem('editor-session') || ''); }, []);
   async function request(path: string, method = 'GET', body?: unknown, session = token) {
     if (!contentApi) throw new Error('API indisponível.');
@@ -30,6 +33,7 @@ export function AdminPanel() {
     if (!response.ok) {
       if (response.status === 401 && session) { sessionStorage.removeItem('editor-session'); setToken(''); }
       throw new Error(response.status === 401 ? 'Credenciais ou sessão inválidas.' :
+        response.status === 403 ? 'Verificação de segurança inválida ou expirada. Tente novamente.' :
         response.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' :
         response.status === 412 ? 'Cadastre o token DeepSeek primeiro.' : 'Falha na operação (' + response.status + ').');
     }
@@ -51,10 +55,15 @@ export function AdminPanel() {
   }, [token]);
   function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!challenge || busy) return;
     const form = new FormData(event.currentTarget);
     void run(async () => {
-      const result = await request('/admin/login', 'POST', { username: form.get('username'), password: form.get('password') }, '');
-      sessionStorage.setItem('editor-session', result.token); setToken(result.token);
+      try {
+        const result = await request('/admin/login', 'POST', {
+          username: form.get('username'), password: form.get('password'), turnstile_token: challenge
+        }, '');
+        sessionStorage.setItem('editor-session', result.token); setToken(result.token);
+      } finally { setChallenge(''); setChallengeVersion(v => v + 1); }
     });
   }
   const copy = post.translations[locale] || blank();
@@ -81,10 +90,11 @@ export function AdminPanel() {
       <div className="admin-access-heading"><span className="admin-access-icon"><Icon name="work" /></span><p>Área restrita</p><h1>Gestão editorial</h1><span>Entre para escrever, revisar e publicar seus artigos.</span></div>
       {message && <p className="admin-message" role="alert">{message}</p>}
       <form onSubmit={login} className="admin-form">
-      <label>Usuário<input name="username" autoComplete="username" placeholder="Seu usuário" required /></label>
-      <label>Senha<span className="admin-password"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Sua senha" required />
+      <label>Usuário<input name="username" autoComplete="username" placeholder="Seu usuário" maxLength={128} required /></label>
+      <label>Senha<span className="admin-password"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Sua senha" maxLength={256} required />
         <button type="button" className="admin-password-toggle" aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Ocultar' : 'Mostrar'}</button></span></label>
-      <button className="admin-submit" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'} <Icon name="arrow_forward" /></button>
+      <Turnstile key={challengeVersion} onToken={setChallenge} />
+      <button className="admin-submit" disabled={busy || !challenge}>{busy ? 'Entrando…' : 'Entrar'} <Icon name="arrow_forward" /></button>
     </form></div></div> : <>
       <div className="admin-actions">
         <button onClick={() => { setPost(emptyPost()); setExisting(false); setLocale('pt-BR'); setProposal(null); }}>Novo post</button>

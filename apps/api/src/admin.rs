@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
-use std::{collections::BTreeMap, env};
+use std::{collections::BTreeMap, env, net::IpAddr, time::Duration};
 use subtle::ConstantTimeEq;
 
 type Error = StatusCode;
@@ -36,6 +36,8 @@ pub struct Post {
 pub struct Login {
     username: String,
     password: String,
+    #[serde(default)]
+    turnstile_token: String,
 }
 #[derive(Deserialize)]
 pub struct Token {
@@ -105,25 +107,98 @@ async fn authorize(pool: &PgPool, headers: &HeaderMap) -> Result<(), Error> {
     }
 }
 
+#[derive(Deserialize)]
+struct TurnstileResult {
+    success: bool,
+    hostname: Option<String>,
+    action: Option<String>,
+}
+
+async fn login_limit(pool: &PgPool, identity: &str, max: i32) -> Result<(), Error> {
+    let attempts: i32 = sqlx::query_scalar(
+        "INSERT INTO admin_login_limits(identity,bucket,attempts)
+         VALUES ($1, floor(extract(epoch from now()) / 600)::bigint, 1)
+         ON CONFLICT(identity,bucket) DO UPDATE SET attempts=LEAST(admin_login_limits.attempts+1, 1000)
+         RETURNING attempts",
+    )
+    .bind(identity)
+    .fetch_one(pool)
+    .await
+    .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    if attempts > max {
+        return Err(StatusCode::TOO_MANY_REQUESTS);
+    }
+    Ok(())
+}
+
+async fn verify_turnstile(token: &str, ip: IpAddr) -> Result<(), Error> {
+    let secret = env::var("TURNSTILE_SECRET_KEY").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let hostname = env::var("TURNSTILE_HOSTNAME").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    if token.is_empty() || token.len() > 2048 {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(7))
+        .build()
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let result: TurnstileResult = client
+        .post("https://challenges.cloudflare.com/turnstile/v0/siteverify")
+        .form(&[
+            ("secret", secret.as_str()),
+            ("response", token),
+            ("remoteip", &ip.to_string()),
+        ])
+        .send()
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
+        .error_for_status()
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
+        .json()
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    if !result.success
+        || result.hostname.as_deref() != Some(hostname.as_str())
+        || result.action.as_deref() != Some("editorial_login")
+    {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(())
+}
+
 pub async fn login(
     State(pool): State<PgPool>,
+    headers: HeaderMap,
     Json(input): Json<Login>,
 ) -> Result<Json<Value>, Error> {
     let user = env::var("ADMIN_USERNAME").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let pass = env::var("ADMIN_PASSWORD").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
-    let attempts: i32 = sqlx::query_scalar(
-        "INSERT INTO admin_attempts(bucket,attempts) VALUES ((extract(epoch from now())::bigint / 300),1)
-         ON CONFLICT(bucket) DO UPDATE SET attempts=admin_attempts.attempts+1 RETURNING attempts"
-    ).fetch_one(&pool).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
-    if attempts > 30 {
-        return Err(StatusCode::TOO_MANY_REQUESTS);
-    }
-    if !equal(&input.username, &user) || !equal(&input.password, &pass) {
+    // Railway supplies X-Real-IP at its public edge.
+    let ip: IpAddr = headers
+        .get("x-real-ip")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse().ok())
+        .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    login_limit(&pool, "global", 300).await?;
+    let salt = env::var("ADMIN_ENCRYPTION_KEY").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let identity = hash(&format!("{salt}:{ip}"));
+    login_limit(&pool, &identity, 10).await?;
+    sqlx::query("DELETE FROM admin_login_limits WHERE bucket < floor(extract(epoch from now()) / 600)::bigint - 144")
+        .execute(&pool).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    verify_turnstile(&input.turnstile_token, ip).await?;
+    if input.username.len() > 128 || input.password.len() > 256 {
         return Err(StatusCode::UNAUTHORIZED);
     }
+    let credentials_match = equal(&input.username, &user) & equal(&input.password, &pass);
+    if !credentials_match {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    sqlx::query("DELETE FROM admin_sessions WHERE expires_at <= now()")
+        .execute(&pool)
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let token = hex::encode(random(32));
     sqlx::query(
-        "INSERT INTO admin_sessions(token_hash,expires_at) VALUES ($1,now()+interval '8 hours')",
+        "INSERT INTO admin_sessions(token_hash,expires_at) VALUES ($1,now()+interval '1 hour')",
     )
     .bind(hash(&token))
     .execute(&pool)

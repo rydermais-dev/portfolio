@@ -4,7 +4,11 @@ O frontend usa `output: 'export'` e gera `out/` com páginas por idioma. O Railw
 
 O serviço Rust mantém os posts no Postgres. A API pública entrega somente posts publicados e um snapshot JSON de notícias. O snapshot é atualizado sob demanda a cada 15 minutos e conserva a última resposta válida quando possível. O frontend usa cache local de posts por cinco minutos e o JSON exportado como alternativa para notícias. O build pode atualizar o snapshot com `NEWS_SNAPSHOT_URL`.
 
-O nome do footer abre o acesso editorial após três cliques rápidos em “do”, exclusivamente na página de blog. A rota editorial exige autenticação na API. Sessões têm duração de oito horas e são armazenadas como hashes. O login possui limite de tentativas. Credenciais são configuradas em `ADMIN_USERNAME` e `ADMIN_PASSWORD` no serviço da API. `ADMIN_ENCRYPTION_KEY` contém uma chave hexadecimal de 32 bytes para criptografar o token DeepSeek no banco. Preserve a chave em backup seguro para recuperar tokens após restauração.
+O nome do footer abre o acesso editorial após três cliques rápidos em “do”, exclusivamente na página de blog. A rota editorial exige autenticação na API. Sessões têm duração de uma hora e são armazenadas como hashes. Credenciais são configuradas em `ADMIN_USERNAME` e `ADMIN_PASSWORD` no serviço da API. `ADMIN_ENCRYPTION_KEY` contém uma chave hexadecimal de 32 bytes para criptografar o token DeepSeek no banco. Preserve a chave em backup seguro para recuperar tokens após restauração.
+
+O login usa Cloudflare Turnstile no domínio `portfolio.rydermais.com`. A API valida cada token no Siteverify, incluindo hostname e ação. Falhas de configuração ou comunicação impedem o login. O limite é de 10 tentativas por IP e 300 no total por janela de 10 minutos. O IP vem de `X-Real-IP` fornecido pela borda do Railway e é armazenado como hash com chave. Configure `TURNSTILE_SECRET_KEY` e `TURNSTILE_HOSTNAME` na API e `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no build do Website. A chave secreta nunca deve entrar no frontend.
+
+O destaque do blog compartilha o mesmo componente visual para conteúdo estático e posts da API. Os itens do arquivo usam uma coluna própria quando não há data.
 
 O painel permite criar rascunhos, editar e publicar posts e revisar traduções. A tradução envia o conteúdo à DeepSeek apenas após a ação do editor. O resultado pode ser editado e exige confirmação antes de salvar. O token nunca é retornado ao navegador.
 
