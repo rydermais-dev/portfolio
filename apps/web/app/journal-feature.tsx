@@ -15,4 +15,18 @@ export function JournalFeature({ title, description, href, label, meta }: {
   </article>;
 }
 
-export function JournalMasthead({title,description}:{title:string;description:string}) { return <header className="journal-masthead journal-masthead--illustrated"><div><h1>{title}</h1><p>{description}</p></div><div className="journal-feature-art" aria-hidden="true"><span /><span /><span /></div></header>; }
+export function JournalMasthead({ title, description }: { title: string; description: string }) {
+  return (
+    <header className="journal-masthead journal-masthead--illustrated">
+      <div>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      <div className="journal-feature-art" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+    </header>
+  );
+}
