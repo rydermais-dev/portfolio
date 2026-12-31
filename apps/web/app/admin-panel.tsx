@@ -6,6 +6,7 @@ import type { Locale } from '../content';
 import { Icon } from './material-icon';
 import { Turnstile } from './turnstile';
 import { RichEditor } from './rich-editor';
+import { TranslationDialog } from './translation-dialog';
 
 
 const locales: Locale[] = ['pt-BR','pt-PT','en','es','de','fr','ja-JP','ko','ru'];
@@ -31,7 +32,7 @@ export function AdminPanel() {
   const [existing, setExisting] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
   const [locale, setLocale] = useState<Locale>('pt-BR');
-  const [proposal, setProposal] = useState<PostText | null>(null);
+  const [translationOpen, setTranslationOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [aiToken, setAiToken] = useState('');
@@ -54,6 +55,7 @@ export function AdminPanel() {
       if (response.status === 401 && session) { sessionStorage.removeItem('editor-session'); setToken(''); }
       throw new Error(response.status === 401 ? (session ? 'Sessão expirada. Entre novamente.' : 'Usuário ou senha inválidos.') :
         response.status === 403 ? 'Verificação de segurança inválida ou expirada. Tente novamente.' :
+        response.status === 400 || response.status === 422 ? 'Confira os campos e a estrutura dos dados enviados.' :
         response.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' :
         response.status === 412 ? 'Cadastre o token DeepSeek primeiro.' : 'Falha na operação (' + response.status + ').');
     }
@@ -88,14 +90,14 @@ export function AdminPanel() {
   }
   const copy = post.translations[locale] || blank();
   function edit(field: keyof PostText, value: string) {
-    setDirty(true); setProposal(null);
+    setDirty(true);
     const generate = !existing && !manualSlug && field === 'title' && locale === 'pt-BR';
     setPost(p => ({ ...p,
       slug: generate ? value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
         .replace(/[^a-z0-9]+/g, '-').slice(0, 160).replace(/^-|-$/g, '') : p.slug,
       translations: { ...p.translations, [locale]: { ...(p.translations[locale] || blank()), [field]: value } } }));
   }
-  function selectPost(p?: EditorialPost) { if (dirty && !window.confirm("Descartar alterações não salvas?")) return; setMessage(""); setManualSlug(false); setDirty(false); setView("editor"); setEditorVersion(v => v + 1); setPost(p ? structuredClone(p) : emptyPost()); setExisting(!!p); setLocale('pt-BR'); setProposal(null); }
+  function selectPost(p?: EditorialPost) { if (dirty && !window.confirm("Descartar alterações não salvas?")) return; setMessage(""); setManualSlug(false); setDirty(false); setView("editor"); setEditorVersion(v => v + 1); setPost(p ? structuredClone(p) : emptyPost()); setExisting(!!p); setLocale('pt-BR'); setTranslationOpen(false); }
   async function save() {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug)) {
       throw new Error('Use letras minúsculas sem acentos, números e hífens simples no identificador.');
@@ -136,7 +138,7 @@ export function AdminPanel() {
         void run(async () => {
           try { await request('/admin/logout', 'POST'); } finally {
             sessionStorage.removeItem('editor-session'); setToken(''); setDirty(false); setAiToken('');
-            setManualSlug(false); setPost(emptyPost()); setPosts([]); setProposal(null); setExisting(false); setView('posts'); setLocale('pt-BR'); setShowPassword(false);
+            setManualSlug(false); setPost(emptyPost()); setPosts([]); setTranslationOpen(false); setExisting(false); setView('posts'); setLocale('pt-BR'); setShowPassword(false);
           }
         });
       }}>Sair</button>
@@ -176,25 +178,23 @@ export function AdminPanel() {
             <label>Status<select disabled={busy} value={post.published ? 'published' : 'draft'} onChange={e => { setDirty(true); setPost({ ...post, published: e.target.value === 'published' }); }}>
               <option value="draft">Rascunho</option><option value="published">Publicado</option>
             </select></label>
-            <button className="cms-primary" disabled={busy || !!proposal} onClick={() => void run(save)}>Salvar post</button>
+            <button className="cms-primary" disabled={busy} onClick={() => void run(save)}>Salvar post</button>
           </div>
           <div className="cms-box">
             <h2>Idiomas</h2>
-            <label>Idioma do conteúdo<select disabled={busy} value={locale} onChange={e => { setLocale(e.target.value as Locale); setProposal(null); }}>
+            <label>Idioma em edição<select disabled={busy} value={locale} onChange={e => setLocale(e.target.value as Locale)}>
               {locales.map(l => <option key={l} value={l}>{new Intl.DisplayNames(['pt-BR'], { type: 'language' }).of(l)} ({l})</option>)}
             </select></label>
-            {locale !== 'pt-BR' && <button disabled={busy} onClick={() => void run(async () => {
-              setProposal(await request('/admin/translate', 'POST', { source: post.translations['pt-BR'], locale }));
-            })}>Gerar tradução com DeepSeek</button>}
+            <button disabled={busy} onClick={() => setTranslationOpen(true)}>Gerenciar idiomas</button>
           </div>
         </aside>
-        {proposal && <div className="cms-box cms-review"><h2>Revisar tradução</h2>
-          {(['title','description','body'] as const).map(field => <label key={field}>{{title:'Título',description:'Resumo',body:'Conteúdo'}[field]}
-            <textarea rows={field === 'body' ? 12 : 2} value={proposal[field]} onChange={e => setProposal({ ...proposal, [field]: e.target.value })} />
-          </label>)}
-          <div><button className="cms-primary" onClick={() => { setDirty(true); setEditorVersion(v => v + 1); setPost(p => ({ ...p, translations: { ...p.translations, [locale]: proposal } })); setProposal(null); }}>Confirmar tradução</button>
-          <button onClick={() => setProposal(null)}>Descartar</button></div>
-        </div>}
+        {translationOpen && <TranslationDialog source={post.translations['pt-BR'] || blank()} translations={post.translations}
+          request={(path, body) => request(path, 'POST', body)}
+          onClose={() => setTranslationOpen(false)}
+          onApply={(language, text) => {
+            setDirty(true); setEditorVersion(v => v + 1); setLocale(language);
+            setPost(p => ({ ...p, translations: { ...p.translations, [language]: text } }));
+          }} />}
       </div>}
       {view === 'settings' && <form className="cms-box" onSubmit={e => { e.preventDefault(); void run(async () => {
         await request('/admin/token', 'PUT', { token: aiToken }); setAiToken(''); setMessage('Token armazenado.');

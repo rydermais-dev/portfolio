@@ -122,9 +122,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind((address, port)).await?;
     let origins = if local_development() {
         AllowOrigin::predicate(|origin, _| {
-            origin.to_str().ok().and_then(|s| reqwest::Url::parse(s).ok())
-                .is_some_and(|url| url.scheme() == "http" &&
-                    matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")))
+            origin
+                .to_str()
+                .ok()
+                .and_then(|s| reqwest::Url::parse(s).ok())
+                .is_some_and(|url| {
+                    url.scheme() == "http"
+                        && matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))
+                })
         })
     } else {
         AllowOrigin::any()
@@ -141,6 +146,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/admin/posts/{slug}", axum::routing::put(admin::update))
         .route("/admin/token", axum::routing::put(admin::save_token))
         .route("/admin/translate", axum::routing::post(admin::translate))
+        .route(
+            "/admin/translations/validate",
+            axum::routing::post(admin::validate_translation),
+        )
         .route(
             "/admin/media",
             get(media::list)

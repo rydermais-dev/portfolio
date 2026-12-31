@@ -49,6 +49,13 @@ try {
     body: JSON.stringify({ username: config.username, password: config.password, turnstile_token: 'XXXX.DUMMY.TOKEN.XXXX' }) });
   token = (await login.json()).token;
   await check('/admin/posts');
+  const translation = { title: 'Local test', description: 'Test', body: 'Test content' };
+  const validate = (value: unknown) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+  const validated = await check('/admin/translations/validate', validate({ locale: 'en', translation }));
+  if ((await validated.json()).title !== translation.title) throw new Error('Tradução inválida');
+  await check('/admin/translations/validate', validate({ locale: 'xx', translation }), 400);
+  await check('/admin/translations/validate', validate({ locale: 'en', translation: { ...translation, extra: 'invalid' } }), 422);
+  await check('/admin/translate', validate({ source: translation, source_locale: 'en', locale: 'en' }), 400);
   const upload = await check('/admin/media?filename=' + filename, { method: 'POST',
     headers: { 'Content-Type': 'application/octet-stream' }, body: png() });
   media = await upload.json();

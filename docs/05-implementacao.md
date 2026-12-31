@@ -8,6 +8,8 @@ O fluxo organiza a listagem de posts, a edição, a publicação e as configura�
 
 O aceite inclui navegação por teclado, estados de carregamento e erro, preservação de alterações não salvas e uso em telas estreitas. A publicação de uma revisão exige `bun run typecheck`, build estático e verificação visual do login e da edição.
 
+Em **Idiomas**, o editor escolhe o idioma original e o destino para gerar uma proposta pela API ou copiar um prompt para um agente. A resposta do agente deve ser um objeto JSON com `title`, `description` e `body`. A API autenticada valida a estrutura e as referências de mídia antes da confirmação. O modo manual permite editar os nove idiomas. A confirmação aplica a tradução ao editor e o salvamento do post persiste os dados.
+
 ### Administração local no Windows
 
 Execute `./scripts/dev-admin.ps1` na raiz do repositório e, em `apps/web`, execute `bun run dev --port 3050`. Abra `http://localhost:3050/pt-BR/admin/`. O script instala o PostgreSQL portátil em `.local`, cria credenciais aleatórias em `.local/admin-dev.json`, aplica migrações e inicia a API em `127.0.0.1:8088`. Os arquivos de mídia de desenvolvimento ficam em `.local/editorial-media`.
