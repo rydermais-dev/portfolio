@@ -1,0 +1,11 @@
+body:has(.admin-shell-main) {
+  background: #f3f4f6;
+  color: #222836;
+  color-scheme: light;
+}
+html:has(.admin-shell-main) { scroll-padding-top: 0; }
+.admin-shell-main {
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+}

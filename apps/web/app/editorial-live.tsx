@@ -9,7 +9,9 @@ import { editorial } from '../content/editorial';
 import { JournalFeature } from './journal-feature';
 import { Icon } from './material-icon';
 
-export const contentApi = process.env.NEXT_PUBLIC_CONTENT_API?.replace(/\/$/, '') || '';
+export const contentApi = (process.env.NODE_ENV === 'development'
+  ? process.env.NEXT_PUBLIC_DEV_CONTENT_API || 'http://127.0.0.1:8088'
+  : process.env.NEXT_PUBLIC_CONTENT_API || '').replace(/\/$/, '');
 export type PostText = { title: string; description: string; body: string };
 export type EditorialPost = { slug: string; published: boolean; translations: Partial<Record<Locale, PostText>> };
 

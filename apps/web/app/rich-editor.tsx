@@ -39,6 +39,7 @@ export function RichEditor({ value, onChange, token }: { value: string; onChange
     content: value, contentType: 'markdown',
     onUpdate: ({ editor }) => change.current(editor.getMarkdown()),
     editorProps: {
+      attributes: { role: 'textbox', 'aria-label': 'Conteúdo', 'aria-multiline': 'true' },
       handlePaste: (_view, event) => {
         const files = Array.from(event.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
         if (files.length) { event.preventDefault(); uploadRef.current(files); return true; }
@@ -104,10 +105,10 @@ export function RichEditor({ value, onChange, token }: { value: string; onChange
     ['Refazer', '↷', () => editor.chain().focus().redo().run()]
   ] as const;
   return <div className="rich-editor">
-    <div className="rich-toolbar" role="toolbar" aria-label="Formatação">
+    <div className="rich-toolbar" role="group" aria-label="Formatação">
       {!source && tools.map(([label,text,action]) => <button type="button" key={label} title={label} aria-label={label} onMouseDown={e => e.preventDefault()} onClick={action}>{text}</button>)}
-      {!source && <><button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>Enviar imagem</button>
-      <button type="button" onClick={() => void loadLibrary()}>Biblioteca</button></>}
+      {!source && <><button type="button" disabled={busy} onClick={() => fileInput.current?.click()}>{busy ? 'Enviando…' : 'Enviar imagem'}</button>
+      <button type="button" aria-expanded={library} onClick={() => void loadLibrary()}>Biblioteca</button></>}
       <button type="button" onClick={() => {
         if (source) editor.commands.setContent(value, { contentType: 'markdown', emitUpdate: false });
         setSource(!source);
@@ -127,4 +128,3 @@ export function RichEditor({ value, onChange, token }: { value: string; onChange
     </div>}
   </div>;
 }
-

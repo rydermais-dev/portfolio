@@ -8,6 +8,7 @@ import { withPortfolioSource } from '../outbound-link';
 import { RevealLight } from '../interaction-effects';
 import { ContactFooterDots } from '../contact-footer-dots';
 import { FooterName } from '../footer-name';
+import { SiteFrame } from '../site-frame';
 import '@moduix/react/style.css';
 import '@fontsource-variable/inter';
 import '../style.css';
@@ -15,7 +16,8 @@ import '../project-detail.css';
 import '../liquid-glass.css';
 import '../editorial-design.css';
 import '../hero-review.css';
-import '../admin-editorial.css';
+import '../admin-workspace.css';
+import '../site-frame.css';
 
 export const metadata: Metadata = {
   title: { default: 'Wellington do Nascimento', template: '%s · Wellington do Nascimento' },
@@ -49,16 +51,16 @@ export default async function Layout({ children, params }: {
   return (
     <html lang={locale} suppressHydrationWarning>
       <body>
-        <RevealLight />
-        <Header locale={locale} links={links} themeLabel={translate(locale, 'commons.themes.dark') + ' / ' + translate(locale, 'commons.themes.light')} />
-        <div className="contact-footer-flow">
-          <main id="content">{children}</main>
+        <SiteFrame header={<>
+          <RevealLight />
+          <Header locale={locale} links={links} themeLabel={translate(locale, 'commons.themes.dark') + ' / ' + translate(locale, 'commons.themes.light')} />
+        </>} footer={
           <footer className="wrap footer">
             <FooterName locale={locale} />
             <a href={withPortfolioSource('https://github.com/rydermais-dev/portfolio')}>GitHub · AGPL-3.0</a>
             <ContactFooterDots />
           </footer>
-        </div>
+        }>{children}</SiteFrame>
       </body>
     </html>
   );

@@ -12,7 +12,9 @@ type TurnstileApi = {
 };
 declare global { interface Window { turnstile?: TurnstileApi } }
 
-const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+const siteKey = process.env.NODE_ENV === 'development'
+  ? process.env.NEXT_PUBLIC_DEV_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'
+  : process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const scriptUrl = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 export function Turnstile({ onToken }: { onToken: (token: string) => void }) {

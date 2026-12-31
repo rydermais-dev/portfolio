@@ -55,6 +55,7 @@ function title(locale: Locale, segments: string[]) {
     return post && localizedPost(post, locale).title;
   }
   if (section === 'cv') return 'Curriculum Vitae';
+  if (section === 'admin') return 'Gestão editorial';
   if (section === 'about' && slug) return translate(locale, 'html.about.personality.title');
   const key = links.find(([route]) => route === section)?.[1];
   return key ? translate(locale, key) : undefined;
@@ -64,7 +65,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, segments = [] } = await params;
   if (!isLocale(locale)) return {};
   const pageTitle = title(locale, segments);
-  return { title: pageTitle ?? { absolute: 'Wellington do Nascimento' } };
+  return { title: pageTitle ?? { absolute: 'Wellington do Nascimento' },
+    ...(segments[0] === 'admin' ? { robots: { index: false, follow: false } } : {}) };
 }
 
 export default async function Page({ params }: Props) {

@@ -134,6 +134,12 @@ async fn login_limit(pool: &PgPool, identity: &str, max: i32) -> Result<(), Erro
 async fn verify_turnstile(token: &str, ip: IpAddr) -> Result<(), Error> {
     let secret = env::var("TURNSTILE_SECRET_KEY").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let hostname = env::var("TURNSTILE_HOSTNAME").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let test_secret = secret == "1x0000000000000000000000000000000AA"
+        || secret == "2x0000000000000000000000000000000AA"
+        || secret == "3x0000000000000000000000000000000AA";
+    if test_secret && !crate::local_development() {
+        return Err(StatusCode::SERVICE_UNAVAILABLE);
+    }
     if token.is_empty() || token.len() > 2048 {
         return Err(StatusCode::FORBIDDEN);
     }
@@ -156,10 +162,14 @@ async fn verify_turnstile(token: &str, ip: IpAddr) -> Result<(), Error> {
         .json()
         .await
         .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
-    if !result.success
-        || result.hostname.as_deref() != Some(hostname.as_str())
-        || result.action.as_deref() != Some("editorial_login")
-    {
+    // Cloudflare's test keys return example.com without an action.
+    let context_valid = if test_secret && crate::local_development() {
+        result.hostname.as_deref() == Some("example.com") && result.action.is_none()
+    } else {
+        result.hostname.as_deref() == Some(hostname.as_str())
+            && result.action.as_deref() == Some("editorial_login")
+    };
+    if !result.success || !context_valid {
         return Err(StatusCode::FORBIDDEN);
     }
     Ok(())
@@ -177,6 +187,7 @@ pub async fn login(
         .get("x-real-ip")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.parse().ok())
+        .or_else(|| crate::local_development().then_some(IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)))
         .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
     login_limit(&pool, "global", 300).await?;
     let salt = env::var("ADMIN_ENCRYPTION_KEY").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;

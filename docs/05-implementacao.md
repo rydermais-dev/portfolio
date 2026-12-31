@@ -1,5 +1,19 @@
 # Entregas para os agentes
 
+## Área administrativa editorial
+
+A rota localizada `/{locale}/admin/` usa um shell independente do cabeçalho e rodapé públicos. A autenticação, a verificação Turnstile e as permissões da API continuam obrigatórias. A rota solicita `noindex` aos mecanismos de busca.
+
+O fluxo organiza a listagem de posts, a edição, a publicação e as configurações em uma área de trabalho própria. A biblioteca reutiliza a API de mídia privada. O editor mantém o conteúdo em Markdown e exige confirmação manual das traduções.
+
+O aceite inclui navegação por teclado, estados de carregamento e erro, preservação de alterações não salvas e uso em telas estreitas. A publicação de uma revisão exige `bun run typecheck`, build estático e verificação visual do login e da edição.
+
+### Administração local no Windows
+
+Execute `./scripts/dev-admin.ps1` na raiz do repositório e, em `apps/web`, execute `bun run dev --port 3050`. Abra `http://localhost:3050/pt-BR/admin/`. O script instala o PostgreSQL portátil em `.local`, cria credenciais aleatórias em `.local/admin-dev.json`, aplica migrações e inicia a API em `127.0.0.1:8088`. Os arquivos de mídia de desenvolvimento ficam em `.local/editorial-media`.
+
+Use `./scripts/dev-admin.ps1 -Stop` para encerrar a API e o banco local. Os dados permanecem disponíveis na próxima inicialização. A web em modo de desenvolvimento usa as chaves de teste oficiais do Turnstile. A API valida o token de teste somente no modo local, escuta em loopback e recusa esse modo no Railway. Em produção, as chaves reais, hostname e action continuam obrigatórios. Consulte a [documentação do Turnstile](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+
 Cada entrega começa com requisito e contrato escrito, usa uma branch própria e termina com PR revisável, evidências de teste e passagem de contexto. A integração é sequencial após os contratos. Trabalhos independentes podem rodar em paralelo nos diretórios indicados.
 
 | Ordem | Dono da entrega | Depende de | Evidência exigida |

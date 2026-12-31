@@ -10,12 +10,13 @@ serde_json = "1"
 tower-http = { version = "0.6", features = ["cors"] }
 rand = "0.8"
 sha2 = "0.10"
+hmac = "0.12"
 subtle = "2"
 chacha20poly1305 = "0.10"
 hex = "0.4"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "fs"] }
 object_store = { version = "0.14.3", features = ["aws"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 webp = "0.3.1"

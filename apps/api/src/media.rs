@@ -5,6 +5,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Redirect},
 };
+use hmac::{Hmac, Mac};
 use image::{ImageDecoder, ImageFormat, ImageReader};
 use object_store::{
     Attribute, Attributes, ObjectStore, ObjectStoreExt, PutOptions,
@@ -20,7 +21,7 @@ use std::{
     env,
     io::Cursor,
     sync::{Arc, OnceLock},
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 type Error = StatusCode;
 const UNAVAILABLE: Error = StatusCode::SERVICE_UNAVAILABLE;
@@ -64,6 +65,119 @@ fn store() -> Result<impl ObjectStore + Signer, Error> {
         .with_virtual_hosted_style_request(true)
         .build()
         .map_err(|_| UNAVAILABLE)
+}
+fn local_path(key: &str) -> Result<std::path::PathBuf, Error> {
+    if !crate::local_development() {
+        return Err(UNAVAILABLE);
+    }
+    let root = env::var("MEDIA_LOCAL_DIR").map_err(|_| UNAVAILABLE)?;
+    Ok(std::path::Path::new(&root).join(key))
+}
+fn signature(id: &str, size: u32, expires: u64) -> Result<Hmac<Sha256>, Error> {
+    let key = env::var("ADMIN_ENCRYPTION_KEY").map_err(|_| UNAVAILABLE)?;
+    let mut mac = Hmac::<Sha256>::new_from_slice(key.as_bytes()).map_err(|_| UNAVAILABLE)?;
+    mac.update(format!("dev-media/{id}/{size}/{expires}").as_bytes());
+    Ok(mac)
+}
+fn now() -> Result<u64, Error> {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .map_err(|_| UNAVAILABLE)
+}
+async fn media_url(id: &str, variant: &Variant, seconds: u64) -> Result<String, Error> {
+    if crate::local_development() {
+        let expires = now()? + seconds;
+        let sig = hex::encode(
+            signature(id, variant.size, expires)?
+                .finalize()
+                .into_bytes(),
+        );
+        return Ok(format!(
+            "{}/dev-media/{}/{}?expires={expires}&signature={sig}",
+            base()?,
+            id,
+            variant.size
+        ));
+    }
+    store()?
+        .signed_url(
+            Method::GET,
+            &Path::from(variant.key.as_str()),
+            Duration::from_secs(seconds),
+        )
+        .await
+        .map(|url| url.to_string())
+        .map_err(|_| UNAVAILABLE)
+}
+async fn put_variant(key: &str, output: Vec<u8>) -> Result<(), Error> {
+    if crate::local_development() {
+        let path = local_path(key)?;
+        tokio::fs::create_dir_all(path.parent().ok_or(UNAVAILABLE)?)
+            .await
+            .map_err(|_| UNAVAILABLE)?;
+        return tokio::fs::write(path, output)
+            .await
+            .map_err(|_| UNAVAILABLE);
+    }
+    let mut attributes = Attributes::new();
+    attributes.insert(Attribute::ContentType, "image/webp".into());
+    store()?
+        .put_opts(
+            &Path::from(key),
+            output.into(),
+            PutOptions {
+                attributes,
+                ..Default::default()
+            },
+        )
+        .await
+        .map(|_| ())
+        .map_err(|_| UNAVAILABLE)
+}
+async fn delete_variant(key: &str) -> Result<(), Error> {
+    if crate::local_development() {
+        return match tokio::fs::remove_file(local_path(key)?).await {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(_) => Err(UNAVAILABLE),
+        };
+    }
+    store()?
+        .delete(&Path::from(key))
+        .await
+        .map_err(|_| UNAVAILABLE)
+}
+#[derive(Deserialize)]
+pub struct PreviewQuery {
+    expires: u64,
+    signature: String,
+}
+pub async fn local_serve(
+    RoutePath((id, size)): RoutePath<(String, u32)>,
+    Query(query): Query<PreviewQuery>,
+) -> Result<impl IntoResponse, Error> {
+    if !crate::local_development() || !valid_id(&id) || ![480, 960, 1600].contains(&size) {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    if query.expires < now()? {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    let sig = hex::decode(query.signature).map_err(|_| StatusCode::FORBIDDEN)?;
+    signature(&id, size, query.expires)?
+        .verify_slice(&sig)
+        .map_err(|_| StatusCode::FORBIDDEN)?;
+    let key = format!("editorial/images/{}/{}/{}.webp", &id[..2], id, size);
+    let bytes = tokio::fs::read(local_path(&key)?)
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+    Ok((
+        [
+            (axum::http::header::CONTENT_TYPE, "image/webp"),
+            (axum::http::header::CACHE_CONTROL, "private, no-store"),
+        ],
+        bytes,
+    ))
 }
 fn valid_id(id: &str) -> bool {
     id.len() == 64
@@ -162,15 +276,7 @@ async fn view(row: Row) -> Result<Media, Error> {
     }
     let variants: Vec<Variant> = serde_json::from_str(&raw).map_err(|_| UNAVAILABLE)?;
     let last = variants.last().ok_or(UNAVAILABLE)?;
-    let preview_url = store()?
-        .signed_url(
-            Method::GET,
-            &Path::from(last.key.as_str()),
-            Duration::from_secs(900),
-        )
-        .await
-        .map_err(|_| UNAVAILABLE)?
-        .to_string();
+    let preview_url = media_url(&id, last, 900).await?;
     let url = format!("{}/media/{}/{}", base()?, id, last.size);
     Ok(Media {
         id,
@@ -241,21 +347,8 @@ pub async fn upload(
     let raw = serde_json::to_string(&variants).map_err(|_| UNAVAILABLE)?;
     sqlx::query("INSERT INTO editorial_media(id,filename,variants,ready) VALUES($1,$2,$3::jsonb,false) ON CONFLICT(id) DO NOTHING")
         .bind(&id).bind(filename).bind(raw).execute(&pool).await.map_err(|_| UNAVAILABLE)?;
-    let storage = store()?;
     for (variant, output) in variants.iter().zip(outputs) {
-        let mut attributes = Attributes::new();
-        attributes.insert(Attribute::ContentType, "image/webp".into());
-        storage
-            .put_opts(
-                &Path::from(variant.key.as_str()),
-                output.into(),
-                PutOptions {
-                    attributes,
-                    ..Default::default()
-                },
-            )
-            .await
-            .map_err(|_| UNAVAILABLE)?;
+        put_variant(&variant.key, output).await?;
     }
     sqlx::query("UPDATE editorial_media SET ready=true WHERE id=$1")
         .bind(&id)
@@ -279,21 +372,14 @@ pub async fn serve(
         return Err(StatusCode::NOT_FOUND);
     }
     let raw: String = sqlx::query_scalar("SELECT m.variants::text FROM editorial_media m WHERE m.id=$1 AND m.ready AND EXISTS(SELECT 1 FROM editorial_post_media pm JOIN editorial_posts p ON p.slug=pm.slug WHERE pm.media_id=m.id AND p.published)")
-        .bind(id).fetch_optional(&pool).await.map_err(|_| UNAVAILABLE)?.ok_or(StatusCode::NOT_FOUND)?;
+        .bind(&id).fetch_optional(&pool).await.map_err(|_| UNAVAILABLE)?.ok_or(StatusCode::NOT_FOUND)?;
     let variants: Vec<Variant> = serde_json::from_str(&raw).map_err(|_| UNAVAILABLE)?;
     let v = variants
         .iter()
         .find(|v| v.size == size)
         .ok_or(StatusCode::NOT_FOUND)?;
-    let url = store()?
-        .signed_url(
-            Method::GET,
-            &Path::from(v.key.as_str()),
-            Duration::from_secs(300),
-        )
-        .await
-        .map_err(|_| UNAVAILABLE)?;
-    Ok(Redirect::temporary(url.as_str()))
+    let url = media_url(&id, v, 300).await?;
+    Ok(Redirect::temporary(&url))
 }
 
 async fn cleanup_unused(pool: &PgPool) -> Result<(), Error> {
@@ -304,14 +390,10 @@ async fn cleanup_unused(pool: &PgPool) -> Result<(), Error> {
     if rows.is_empty() {
         return Ok(());
     }
-    let storage = store()?;
     for (id, raw) in rows {
         let variants: Vec<Variant> = serde_json::from_str(&raw).map_err(|_| UNAVAILABLE)?;
         for v in variants {
-            storage
-                .delete(&Path::from(v.key.as_str()))
-                .await
-                .map_err(|_| UNAVAILABLE)?;
+            delete_variant(&v.key).await?;
         }
         sqlx::query("DELETE FROM editorial_media WHERE id=$1")
             .bind(id)

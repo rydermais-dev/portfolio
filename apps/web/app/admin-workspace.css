@@ -1,0 +1,93 @@
+.admin-shell-main:has(.admin-workspace) { padding:0; }
+.admin-workspace {
+  color-scheme:light;
+  --ink:#202a39; --muted:#546278; --line:#d4dae3; --accent:#175cb4; --surface:white;
+  min-height:100dvh; background:#f3f5f8; color:var(--ink);
+  font:14px/1.5 'Inter Variable',system-ui,sans-serif; letter-spacing:normal;
+}
+.cms :is(h1,h2,p) { margin:0; max-width:none; }
+.cms h1 { font-size:1.65rem; line-height:1.25; letter-spacing:-.035em; }
+.cms h2 { font-size:1rem; letter-spacing:-.015em; }
+.cms :is(input,select,textarea,button) {
+  font:inherit; color:inherit; border-radius:5px; background:white;
+  border:1px solid #aeb9c8; padding:8px 11px; min-width:0; max-width:100%;
+}
+.cms :is(input,select,textarea) { display:block; width:100%; font-weight:400; }
+.admin-workspace input[type=file][hidden] { display:none!important; }
+.cms textarea { resize:vertical; }
+.cms label,.cms .rich-field > strong { font-weight:600; font-size:.83rem; display:grid; gap:6px; }
+.cms button { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-weight:550; cursor:pointer; }
+.cms button:hover { background:#edf4ff; border-color:var(--accent); }
+.cms button.cms-primary { background:var(--accent); border-color:var(--accent); color:white; }
+.cms button.cms-primary:hover { background:#104682; }
+.cms :disabled { opacity:.65; cursor:default; }
+.cms :focus-visible,.cms .tiptap:focus-visible { outline:3px solid #418be2; outline-offset:2px; }
+.cms :is(small,p) { color:var(--muted); }
+.cms a { color:var(--accent); }
+.cms .cms-note,.cms .admin-message { padding:12px; background:white; border-left:4px solid var(--accent); margin-bottom:12px; }
+.cms-brand { font-size:1.15rem; letter-spacing:-.04em; color:var(--accent); }
+.cms-login { display:grid; place-items:center; padding:16px; }
+.cms-login form,.cms-box {
+  display:grid; gap:16px; padding:20px; background:white; border:1px solid var(--line); border-radius:8px; min-width:0;
+}
+.cms-login form { width:min(100%,400px); padding:clamp(14px,4vw,32px); box-shadow:0 8px 28px #20384d0d; }
+.cms-login-brand { display:flex; align-items:center; gap:10px; color:var(--ink); }
+.cms-login-brand span { display:grid; place-items:center; width:38px; height:38px; border-radius:9px; background:var(--accent); color:white; font-size:1.15rem; font-weight:750; letter-spacing:-.08em; }
+.cms-login-brand strong { font-size:1.05rem; letter-spacing:-.025em; }
+.cms-login-intro { display:grid; gap:4px; }
+.cms-password { display:flex; margin-top:6px; }
+.cms-password input { border-radius:5px 0 0 5px; }
+.cms-password button { flex:none; border-left:none; border-radius:0 5px 5px 0; font-size:.8rem; }
+.cms-login a { text-align:center; }
+.cms-shell { display:grid; grid-template-columns:210px minmax(0,1fr); }
+.cms-shell nav { display:flex; flex-direction:column; gap:4px; padding:18px 10px; background:#172437; color:#e9eef5; }
+.cms-shell nav strong { color:white; margin:6px 12px 28px; }
+.cms-shell nav button { background:none; border:none; justify-content:flex-start; padding:11px; }
+.cms-shell nav button:hover { background:#293f5e; }
+.cms-shell nav [aria-current] { background:#2163b8; color:white; }
+.cms-shell nav button:last-child { margin-top:auto; }
+.cms-main { width:100%; max-width:1440px; margin-inline:auto; padding:clamp(16px,3vw,42px); }
+.cms-main header,.cms-search { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:22px; flex-wrap:wrap; }
+.cms-main form { max-width:560px; }
+.cms-search input { max-width:400px; flex:1 1 215px; }
+.cms-search select { width:auto; }
+.cms-main > table { border-collapse:collapse; background:white; width:100%; border:1px solid var(--line); }
+.cms-main > table :is(th,td) { padding:12px 16px; text-align:left; border-bottom:1px solid var(--line); }
+.cms-main > table th { background:#e9edf3; font-size:.8rem; }
+.cms-main > table td:first-child { width:58%; overflow-wrap:anywhere; }
+.cms-main > table button { color:var(--accent); text-align:left; background:none; padding:0; border:0; display:block; font-weight:650; }
+.cms-main > table button:hover { text-decoration:underline; }
+.cms-live,.cms-draft { display:inline-block; border-radius:4px; font-size:.78rem; font-weight:600; padding:3px 8px; }
+.cms-live { color:#16613d; background:#dcf5e9; }
+.cms-draft { color:#785111; background:#fff0cf; }
+.cms-edit { display:grid; grid-template-columns:minmax(0,1fr) 285px; gap:22px; }
+.cms-fields,.cms-edit aside { display:grid; align-content:start; gap:18px; min-width:0; grid-template-columns:minmax(0,1fr); }
+.cms input.cms-title { font-size:1.4rem; font-weight:600; letter-spacing:-.025em; }
+.cms-box h2 { padding-bottom:12px; border-bottom:1px solid var(--line); }
+.cms-review { grid-column:1/-1; grid-row:1; }
+.cms-review > div { display:flex; gap:8px; flex-wrap:wrap; }
+.cms .rich-editor { background:white; border-radius:6px; border:1px solid #aeb9c8; min-width:0; }
+.cms .rich-toolbar { background:#f8fafc; padding:8px; gap:4px; }
+.cms .rich-toolbar button { font-size:.8rem; border:1px solid var(--line); padding:6px 8px; min-width:32px; border-radius:4px; }
+.cms .rich-toolbar button:hover,.cms .rich-library button[aria-pressed=true] { background:#e5effd; color:var(--accent); }
+.cms .rich-editor .tiptap { font-size:1rem; line-height:1.7; overflow:auto; min-height:42vh; outline-offset:-3px; }
+.cms .tiptap :is(p,h2,h3) { color:var(--ink); margin-bottom:.75em; }
+.cms .tiptap p.is-editor-empty:first-child::before { content:attr(data-placeholder); float:left; height:0; pointer-events:none; color:var(--muted); }
+.cms .rich-library { border-top:1px solid var(--line); }
+.cms .rich-library-grid { margin-block:12px; max-height:320px; overflow:auto; padding:4px; }
+.cms .rich-library-grid button { display:grid; min-width:0; overflow-wrap:anywhere; }
+.cms .rich-editor > [role=status] { padding:12px; }
+@media (max-width:1000px) {
+  .cms-shell { grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; }
+  .cms-shell nav { flex-direction:row; align-items:center; padding:8px; flex-wrap:wrap; }
+  .cms-shell nav strong { margin:0 12px; }
+  .cms-shell nav button:last-child { margin:0 0 0 auto; }
+}
+@media (max-width:760px) {
+  .cms-edit { grid-template-columns:minmax(0,1fr); }
+  .cms-shell nav strong,.cms-shell nav .site-icon,.cms-main > table tr > :last-child { display:none; }
+  .cms-shell nav button { padding:10px 7px; font-size:.8rem; }
+  .cms-main > table :is(th,td) { padding:10px; }
+  .cms :is(input,select,textarea) { font-size:1rem; }
+  .cms-main header { margin-bottom:16px; }
+}

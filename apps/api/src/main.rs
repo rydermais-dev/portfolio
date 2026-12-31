@@ -13,6 +13,12 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 mod admin;
 mod media;
 
+fn local_development() -> bool {
+    env::var("APP_ENV").as_deref() == Ok("development")
+        && env::var_os("RAILWAY_ENVIRONMENT").is_none()
+        && env::var_os("RAILWAY_PROJECT_ID").is_none()
+}
+
 #[derive(Serialize, sqlx::FromRow)]
 struct News {
     slug: String,
@@ -94,6 +100,9 @@ async fn news_snapshot(State(pool): State<PgPool>) -> Response {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if env::var("APP_ENV").as_deref() == Ok("development") && !local_development() {
+        return Err("Development mode is forbidden on Railway".into());
+    }
     let database_url = env::var("DATABASE_URL")?;
     let pool = PgPoolOptions::new()
         .min_connections(0)
@@ -105,7 +114,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     admin::seed(&pool).await?;
 
     let port = env::var("PORT").unwrap_or_else(|_| "8080".into()).parse()?;
-    let listener = TcpListener::bind((std::net::Ipv6Addr::UNSPECIFIED, port)).await?;
+    let address = if local_development() {
+        std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
+    } else {
+        std::net::IpAddr::V6(std::net::Ipv6Addr::UNSPECIFIED)
+    };
+    let listener = TcpListener::bind((address, port)).await?;
+    let origins = if local_development() {
+        AllowOrigin::predicate(|origin, _| {
+            origin.to_str().ok().and_then(|s| reqwest::Url::parse(s).ok())
+                .is_some_and(|url| url.scheme() == "http" &&
+                    matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")))
+        })
+    } else {
+        AllowOrigin::any()
+    };
     let app = Router::new()
         .route("/healthz", get(|| async { StatusCode::NO_CONTENT }))
         .route("/readyz", get(ready))
@@ -125,10 +148,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)),
         )
         .route("/media/{id}/{size}", get(media::serve))
+        .route("/dev-media/{id}/{size}", get(media::local_serve))
         .layer(axum::extract::DefaultBodyLimit::max(1_000_000))
         .layer(
             CorsLayer::new()
-                .allow_origin(AllowOrigin::any())
+                .allow_origin(origins)
                 .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
                 .allow_methods([
                     axum::http::Method::GET,

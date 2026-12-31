@@ -7,11 +7,24 @@ import { Icon } from './material-icon';
 import { Turnstile } from './turnstile';
 import { RichEditor } from './rich-editor';
 
+
 const locales: Locale[] = ['pt-BR','pt-PT','en','es','de','fr','ja-JP','ko','ru'];
 const blank = (): PostText => ({ title: '', description: '', body: '' });
 const emptyPost = (): EditorialPost => ({ slug: '', published: false, translations: { 'pt-BR': blank() } });
 
 export function AdminPanel() {
+  const [view, setView] = useState<'posts' | 'editor' | 'settings'>('posts');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [manualSlug, setManualSlug] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   const [token, setToken] = useState('');
   const [posts, setPosts] = useState<EditorialPost[]>([]);
   const [post, setPost] = useState<EditorialPost>(emptyPost);
@@ -28,13 +41,18 @@ export function AdminPanel() {
   useEffect(() => { setToken(sessionStorage.getItem('editor-session') || ''); }, []);
   async function request(path: string, method = 'GET', body?: unknown, session = token) {
     if (!contentApi) throw new Error('API indisponível.');
-    const response = await fetch(contentApi + path, {
+    let response: Response;
+    try { response = await fetch(contentApi + path, {
       method, headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: 'Bearer ' + session } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(65000)
-    });
+    }); } catch {
+      throw new Error(process.env.NODE_ENV === 'development'
+        ? 'API local indisponível. Execute ./scripts/dev-admin.ps1 e tente novamente.'
+        : 'Não foi possível conectar à API. Tente novamente em instantes.');
+    }
     if (!response.ok) {
       if (response.status === 401 && session) { sessionStorage.removeItem('editor-session'); setToken(''); }
-      throw new Error(response.status === 401 ? 'Credenciais ou sessão inválidas.' :
+      throw new Error(response.status === 401 ? (session ? 'Sessão expirada. Entre novamente.' : 'Usuário ou senha inválidos.') :
         response.status === 403 ? 'Verificação de segurança inválida ou expirada. Tente novamente.' :
         response.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' :
         response.status === 412 ? 'Cadastre o token DeepSeek primeiro.' : 'Falha na operação (' + response.status + ').');
@@ -49,10 +67,10 @@ export function AdminPanel() {
   async function reload(session = token) { setPosts(await request('/admin/posts', 'GET', undefined, session)); }
   useEffect(() => {
     if (!token) return;
-    const controller = new AbortController();
+    setLoading(true); const controller = new AbortController();
     fetch(contentApi + '/admin/posts', { headers: { Authorization: 'Bearer ' + token }, signal: controller.signal })
-      .then(r => { if (r.status === 401) { sessionStorage.removeItem('editor-session'); setToken(''); } return r.ok ? r.json() : null; })
-      .then(data => { if (Array.isArray(data)) setPosts(data); }).catch(() => {});
+      .then(r => { if (r.status === 401) { sessionStorage.removeItem('editor-session'); setToken(''); } if (!r.ok) throw new Error(); return r.json(); })
+      .then(data => { if (Array.isArray(data)) setPosts(data); }).catch(() => { if (!controller.signal.aborted) setMessage('Não foi possível carregar os posts. Recarregue a página.'); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [token]);
   function login(event: FormEvent<HTMLFormElement>) {
@@ -70,74 +88,122 @@ export function AdminPanel() {
   }
   const copy = post.translations[locale] || blank();
   function edit(field: keyof PostText, value: string) {
-    setProposal(null);
-    setPost(p => ({ ...p, translations: { ...p.translations, [locale]: { ...(p.translations[locale] || blank()), [field]: value } } }));
+    setDirty(true); setProposal(null);
+    const generate = !existing && !manualSlug && field === 'title' && locale === 'pt-BR';
+    setPost(p => ({ ...p,
+      slug: generate ? value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').slice(0, 160).replace(/^-|-$/g, '') : p.slug,
+      translations: { ...p.translations, [locale]: { ...(p.translations[locale] || blank()), [field]: value } } }));
   }
-  function selectPost(p: EditorialPost) { setEditorVersion(v => v + 1); setPost(structuredClone(p)); setExisting(true); setLocale('pt-BR'); setProposal(null); }
+  function selectPost(p?: EditorialPost) { if (dirty && !window.confirm("Descartar alterações não salvas?")) return; setMessage(""); setManualSlug(false); setDirty(false); setView("editor"); setEditorVersion(v => v + 1); setPost(p ? structuredClone(p) : emptyPost()); setExisting(!!p); setLocale('pt-BR'); setProposal(null); }
   async function save() {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug)) {
+      throw new Error('Use letras minúsculas sem acentos, números e hífens simples no identificador.');
+    }
     await request(existing ? '/admin/posts/' + encodeURIComponent(post.slug) : '/admin/posts', existing ? 'PUT' : 'POST', post);
     localStorage.removeItem('portfolio-public-posts-v1');
-    setExisting(true); await reload(); setMessage('Post salvo.');
+    setExisting(true); setDirty(false); await reload(); setMessage('Post salvo.');
   }
-  return <section className="wrap section admin-panel">
-    {token && <h1>Gestão editorial</h1>}
-    {token && message && <p className="admin-message" role="status">{message}</p>}
-    {!token ? <div className="admin-access">
-      <div className="admin-access-art" aria-hidden="true">
-        <div className="admin-art-brand">W<span>.</span></div>
-        <div className="admin-art-stack"><div className="admin-art-sheet"><i /><i /><i /><b /><i /><i /></div></div>
-        <div className="admin-art-caption">Portfolio <span> / </span> Editorial</div>
+  const visible = posts.filter(p =>
+    (filter === 'all' || p.published === (filter === 'published')) &&
+    [p.slug, ...Object.values(p.translations).map(t => t?.title)].join(' ').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+  );
+  if (!token) return <section className="admin-workspace cms cms-login">
+    <form onSubmit={login}>
+      <div className="cms-login-brand"><span aria-hidden="true">W.</span><strong>Editorial</strong></div>
+      <div className="cms-login-intro"><h1>Entrar no painel</h1><p>Acesse a área de edição e publicação do blog.</p></div>
+      {message && <p className="cms-note" role="alert">{message}</p>}
+      <label>Usuário<input name="username" autoComplete="username" maxLength={128} required /></label>
+      <div><label htmlFor="cms-password">Senha</label>
+        <div className="cms-password"><input id="cms-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" maxLength={256} required />
+        <button type="button" aria-controls="cms-password" onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Ocultar senha' : 'Mostrar senha'}</button></div>
       </div>
-      <div className="admin-access-content">
-      <div className="admin-access-heading"><span className="admin-access-icon"><Icon name="work" /></span><p>Área restrita</p><h1>Gestão editorial</h1><span>Entre para escrever, revisar e publicar seus artigos.</span></div>
-      {message && <p className="admin-message" role="alert">{message}</p>}
-      <form onSubmit={login} className="admin-form">
-      <label>Usuário<input name="username" autoComplete="username" placeholder="Seu usuário" maxLength={128} required /></label>
-      <label>Senha<span className="admin-password"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Sua senha" maxLength={256} required />
-        <button type="button" className="admin-password-toggle" aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Ocultar' : 'Mostrar'}</button></span></label>
       <Turnstile key={challengeVersion} onToken={setChallenge} />
-      <button className="admin-submit" disabled={busy || !challenge}>{busy ? 'Entrando…' : 'Entrar'} <Icon name="arrow_forward" /></button>
-    </form></div></div> : <>
-      <div className="admin-actions">
-        <button onClick={() => { setEditorVersion(v => v + 1); setPost(emptyPost()); setExisting(false); setLocale('pt-BR'); setProposal(null); }}>Novo post</button>
-        <button onClick={() => void run(async () => {
-          try { await request('/admin/logout', 'POST'); } finally { sessionStorage.removeItem('editor-session'); setToken(''); }
-        })}>Sair</button>
-      </div>
-      <div className="admin-columns">
-        <aside><h2>Posts</h2>{posts.map(p => <button key={p.slug} aria-pressed={existing && post.slug === p.slug} onClick={() => selectPost(p)}>
-          {p.translations['pt-BR']?.title || p.slug} · {p.published ? 'Publicado' : 'Rascunho'}
-        </button>)}</aside>
-        <div className="admin-form">
-          <label>Identificador<input value={post.slug} disabled={existing} onChange={e => setPost({ ...post, slug: e.target.value })} placeholder="meu-artigo" /></label>
-          <label>Idioma<select value={locale} onChange={e => { setLocale(e.target.value as Locale); setProposal(null); }}>
-            {locales.map(l => <option key={l}>{l}</option>)}
-          </select></label>
-          <label>Título<input value={copy.title} onChange={e => edit('title', e.target.value)} /></label>
-          <label>Resumo<input value={copy.description} onChange={e => edit('description', e.target.value)} /></label>
-          <div className="rich-field"><span>Conteúdo</span><RichEditor key={editorVersion + ':' + locale} value={copy.body} token={token} onChange={v => edit('body', v)} /></div>
-          {locale !== 'pt-BR' && <button disabled={busy} onClick={() => void run(async () => {
-            setProposal(await request('/admin/translate', 'POST', { source: post.translations['pt-BR'], locale }));
-          })}>Gerar tradução com DeepSeek</button>}
-          {proposal && <div className="admin-form"><h3>Revisar tradução</h3>
-            {(['title','description','body'] as const).map(field => <label key={field}>{field}
-              <textarea rows={field === 'body' ? 12 : 2} value={proposal[field]} onChange={e => setProposal({ ...proposal, [field]: e.target.value })} />
-            </label>)}
-            <button onClick={() => { setEditorVersion(v => v + 1); setPost(p => ({ ...p, translations: { ...p.translations, [locale]: proposal } })); setProposal(null); }}>Confirmar tradução</button>
-            <button onClick={() => setProposal(null)}>Descartar</button>
-          </div>}
-          <label><input type="checkbox" checked={post.published} onChange={e => setPost({ ...post, published: e.target.checked })} /> Publicado</label>
-          <button disabled={busy || !!proposal} onClick={() => void run(save)}>Salvar post</button>
+      <button className="cms-primary" disabled={busy || !challenge}>{busy ? 'Entrando…' : 'Entrar'} <Icon name="arrow_forward" /></button>
+      <a href="../">Voltar ao site</a>
+    </form>
+  </section>;
+  return <section className="admin-workspace cms cms-shell" lang="pt-BR">
+    <nav aria-label="Administração">
+      <strong className="cms-brand">W. Editorial</strong>
+      {(['posts','editor','settings'] as const).map(key => <button key={key} disabled={busy}
+        aria-current={view === key ? 'page' : undefined} onClick={() => { setMessage(''); setView(key); }}>
+        <Icon name={({ posts: 'work', editor: 'lightbulb', settings: 'contrast' } as const)[key]} />
+        {{ posts: 'Posts', editor: 'Editor', settings: 'Configurações' }[key]}{key === 'editor' && dirty ? ' *' : ''}
+      </button>)}
+      <button disabled={busy} onClick={() => {
+        if (dirty && !window.confirm('Sair e perder alterações não salvas?')) return;
+        void run(async () => {
+          try { await request('/admin/logout', 'POST'); } finally {
+            sessionStorage.removeItem('editor-session'); setToken(''); setDirty(false); setAiToken('');
+            setManualSlug(false); setPost(emptyPost()); setPosts([]); setProposal(null); setExisting(false); setView('posts'); setLocale('pt-BR'); setShowPassword(false);
+          }
+        });
+      }}>Sair</button>
+    </nav>
+    <div className="cms-main">
+      <header><h1>{view === 'posts' ? 'Posts' : view === 'settings' ? 'Configurações' : existing ? 'Editar post' : 'Novo post'}</h1>
+        {view === 'posts' && <button className="cms-primary" disabled={busy} onClick={() => selectPost()}>+ Novo post</button>}
+        {view === 'editor' && dirty && <small>Alterações não salvas</small>}
+      </header>
+      {message && <p className="cms-note" role="status">{message}</p>}
+      {view === 'posts' && <>
+        <div className="cms-search">
+          <input type="search" aria-label="Buscar posts" placeholder="Buscar título ou identificador" value={query} onChange={e => setQuery(e.target.value)} />
+          <select aria-label="Filtrar por status" value={filter} onChange={e => setFilter(e.target.value)}>
+            <option value="all">Todos ({posts.length})</option><option value="published">Publicados</option><option value="draft">Rascunhos</option>
+          </select>
         </div>
-      </div>
-      <form className="admin-form" onSubmit={e => { e.preventDefault(); void run(async () => {
+        <table><thead><tr><th>Título</th><th>Status</th><th>Idiomas</th></tr></thead>
+          <tbody>{visible.map(p => <tr key={p.slug}>
+            <td><button disabled={busy} onClick={() => selectPost(p)}>{p.translations['pt-BR']?.title || p.slug}</button><small>{p.slug}</small></td>
+            <td><span className={p.published ? 'cms-live' : 'cms-draft'}>{p.published ? 'Publicado' : 'Rascunho'}</span></td>
+            <td>{Object.keys(p.translations).join(', ')}</td>
+          </tr>)}</tbody>
+        </table>
+        {!visible.length && <p role="status">{loading ? 'Carregando…' : 'Nenhum post encontrado.'}</p>}
+      </>}
+      {view === 'editor' && <div className="cms-edit">
+        <div className="cms-fields" inert={busy}>
+          <label>Título<input className="cms-title" value={copy.title} placeholder="Adicionar título" onChange={e => edit('title', e.target.value)} /></label>
+          <label>Resumo<textarea rows={2} value={copy.description} onChange={e => edit('description', e.target.value)} /></label>
+          <div className="rich-field"><strong>Conteúdo</strong><RichEditor key={editorVersion + ':' + locale} value={copy.body} token={token} onChange={v => edit('body', v)} /></div>
+        </div>
+        <aside>
+          <div className="cms-box">
+            <h2>Publicação</h2>
+            <label>Identificador<input maxLength={160} value={post.slug} disabled={busy || existing} onChange={e => { setDirty(true); setManualSlug(true); setPost({ ...post, slug: e.target.value }); }} placeholder="meu-artigo" /></label>
+            <label>Status<select disabled={busy} value={post.published ? 'published' : 'draft'} onChange={e => { setDirty(true); setPost({ ...post, published: e.target.value === 'published' }); }}>
+              <option value="draft">Rascunho</option><option value="published">Publicado</option>
+            </select></label>
+            <button className="cms-primary" disabled={busy || !!proposal} onClick={() => void run(save)}>Salvar post</button>
+          </div>
+          <div className="cms-box">
+            <h2>Idiomas</h2>
+            <label>Idioma do conteúdo<select disabled={busy} value={locale} onChange={e => { setLocale(e.target.value as Locale); setProposal(null); }}>
+              {locales.map(l => <option key={l} value={l}>{new Intl.DisplayNames(['pt-BR'], { type: 'language' }).of(l)} ({l})</option>)}
+            </select></label>
+            {locale !== 'pt-BR' && <button disabled={busy} onClick={() => void run(async () => {
+              setProposal(await request('/admin/translate', 'POST', { source: post.translations['pt-BR'], locale }));
+            })}>Gerar tradução com DeepSeek</button>}
+          </div>
+        </aside>
+        {proposal && <div className="cms-box cms-review"><h2>Revisar tradução</h2>
+          {(['title','description','body'] as const).map(field => <label key={field}>{{title:'Título',description:'Resumo',body:'Conteúdo'}[field]}
+            <textarea rows={field === 'body' ? 12 : 2} value={proposal[field]} onChange={e => setProposal({ ...proposal, [field]: e.target.value })} />
+          </label>)}
+          <div><button className="cms-primary" onClick={() => { setDirty(true); setEditorVersion(v => v + 1); setPost(p => ({ ...p, translations: { ...p.translations, [locale]: proposal } })); setProposal(null); }}>Confirmar tradução</button>
+          <button onClick={() => setProposal(null)}>Descartar</button></div>
+        </div>}
+      </div>}
+      {view === 'settings' && <form className="cms-box" onSubmit={e => { e.preventDefault(); void run(async () => {
         await request('/admin/token', 'PUT', { token: aiToken }); setAiToken(''); setMessage('Token armazenado.');
       }); }}>
         <h2>Integração DeepSeek</h2>
+        <p>Use a chave da API para gerar traduções a partir do texto em português do Brasil.</p>
         <label>Token da API<input type="password" autoComplete="off" value={aiToken} onChange={e => setAiToken(e.target.value)} required /></label>
-        <button disabled={busy}>Salvar token</button>
-      </form>
-    </>}
+        <button className="cms-primary" disabled={busy}>Salvar token</button>
+      </form>}
+    </div>
   </section>;
 }
-
