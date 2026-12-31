@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AboutRedirect } from '../../about-redirect';
 import { LiveBlog, LiveArticle } from '../../editorial-live';
+import { JournalFeature } from '../../journal-feature';
 import { AdminPanel } from '../../admin-panel';
 import type { Metadata } from 'next';
 import Markdown from 'react-markdown';
@@ -168,13 +169,9 @@ export default async function Page({ params }: Props) {
     {section === 'blog' && !slug && <>
       <header className="journal-masthead"><h1>{e[5]}</h1><p>{e[6]}</p></header>
       <LiveBlog locale={locale}><>
-      {featuredPost && <article className="journal-feature">
-        <div className="journal-feature-copy"><p className="journal-meta"><time dateTime={featuredPost.date}>{date.format(new Date(featuredPost.date))}</time> · {readingMinutes(featuredPost.body)} {e[12]}</p>
-          <h2><Link href={path('/blog/' + featuredPost.slug)}>{featuredPost.title}</Link></h2>
-          <p>{featuredPost.description}</p>
-          <Link className="ui-button ui-button--outline" href={path('/blog/' + featuredPost.slug)}>{e[8]} <Icon name="arrow_outward" /></Link>
-        </div><div className="journal-feature-art" aria-hidden="true"><span /><span /><span /></div>
-      </article>}
+      {featuredPost && <JournalFeature title={featuredPost.title} description={featuredPost.description}
+        href={path('/blog/' + featuredPost.slug)} label={e[8]}
+        meta={date.format(new Date(featuredPost.date)) + ' · ' + readingMinutes(featuredPost.body) + ' ' + e[12]} />}
       {archivePosts.length > 0 && <div className="journal-heading"><h2>{e[7]}</h2></div>}
       <div className="blog-index">{archivePosts.map((post) => <article className="card blog-entry" key={post.slug}>
         {post.date && <time dateTime={post.date}>{date.format(new Date(post.date))}</time>}

@@ -20,7 +20,15 @@
 .journal-feature {
   gap: 0;
   border-radius: var(--radius);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
 }
+.journal-feature-copy,.blog-entry > div { min-width:0; }
+.journal-feature-copy :is(h2,p) { overflow-wrap:break-word; }
+.blog-entry--compact { grid-template-columns:minmax(0,1fr); }
+.blog-entry h3 a { align-items:baseline; }
+.journal-article { overflow-wrap:break-word; }
+.journal-article pre { overflow-x:auto; overflow-wrap:normal; }
+.journal-article table { display:block; max-width:100%; overflow-x:auto; }
 .journal-feature h2 {
   font-size: clamp(1.8rem, 3.6vw, 3rem);
   line-height: 1.12;

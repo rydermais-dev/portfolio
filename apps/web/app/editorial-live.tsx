@@ -5,6 +5,9 @@ import Link from 'next/link';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Locale } from '../content';
+import { editorial } from '../content/editorial';
+import { JournalFeature } from './journal-feature';
+import { Icon } from './material-icon';
 
 export const contentApi = process.env.NEXT_PUBLIC_CONTENT_API?.replace(/\/$/, '') || '';
 export type PostText = { title: string; description: string; body: string };
@@ -38,14 +41,23 @@ function usePublished() {
 export function LiveBlog({ locale, children }: { locale: Locale; children: ReactNode }) {
   const posts = usePublished();
   if (!posts) return children;
-  return <div className="blog-index">{posts.map(post => {
+  const entries = posts.flatMap(post => {
     const copy = post.translations[locale] || post.translations['pt-BR'];
-    if (!copy) return null;
-    return <article className="card blog-entry" key={post.slug}><div>
-      <h3><Link href={'/' + locale + '/blog/read/?slug=' + encodeURIComponent(post.slug)}>{copy.title} ↗</Link></h3>
-      <p>{copy.description}</p>
-    </div></article>;
-  })}</div>;
+    return copy ? [{ ...copy, slug: post.slug, lang: post.translations[locale] ? locale : 'pt-BR' }] : [];
+  });
+  const e = editorial(locale);
+  const href = (slug: string) => '/' + locale + '/blog/read/?slug=' + encodeURIComponent(slug);
+  const minutes = (body: string) => Math.max(1, Math.ceil(body.trim().split(/\s+/).length / 220));
+  const [featured, ...archive] = entries;
+  return <>
+    {featured && <div lang={featured.lang}><JournalFeature title={featured.title} description={featured.description}
+      href={href(featured.slug)} label={e[8]} meta={minutes(featured.body) + ' ' + e[12]} /></div>}
+    {archive.length > 0 && <div className="journal-heading"><h2>{e[7]}</h2></div>}
+    <div className="blog-index">{archive.map(post => <article className="card blog-entry blog-entry--compact" key={post.slug} lang={post.lang}>
+      <div><h3><Link href={href(post.slug)}>{post.title} <Icon name="arrow_outward" /></Link></h3>
+        <p>{post.description} · {minutes(post.body)} {e[12]}</p></div>
+    </article>)}</div>
+  </>;
 }
 export function LiveArticle({ locale, slug, children }: { locale: Locale; slug?: string; children?: ReactNode }) {
   const posts = usePublished();
