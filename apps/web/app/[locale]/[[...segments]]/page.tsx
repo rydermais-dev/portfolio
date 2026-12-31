@@ -9,6 +9,7 @@ import { notFound } from 'next/navigation';
 import { AboutRedirect } from '../../about-redirect';
 import { LiveBlog, LiveArticle } from '../../editorial-live';
 import { JournalFeature, JournalMasthead } from '../../journal-feature';
+import { ArticleOpening } from '../../article-opening';
 import { AdminPanel } from '../../admin-panel';
 import type { Metadata } from 'next';
 import Markdown from 'react-markdown';
@@ -185,11 +186,12 @@ export default async function Page({ params }: Props) {
     </>}
     {section === 'blog' && slug && localizedPosts.filter((post) => post.slug === slug).map((post) =>
       <LiveArticle locale={locale} slug={post.slug} key={post.slug}><article className="article journal-article">
-        <Link href={path('/blog')}><Icon name="arrow_back" /> {t('menu.blog')}</Link>
-        <header><h1>{post.title}</h1><p className="journal-meta">Wellington do Nascimento · <time dateTime={post.date}>{date.format(new Date(post.date))}</time> · {readingMinutes(post.body)} {e[12]}</p></header>
-        <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{
+        <ArticleOpening backHref={path('/blog')} backLabel={t('menu.blog')} title={post.title}
+          summary={post.description === post.body.trim().split(/\n\s*\n/)[0]?.trim() ? undefined : post.description}
+          meta={<>Wellington do Nascimento · <time dateTime={post.date}>{date.format(new Date(post.date))}</time> · {readingMinutes(post.body)} {e[12]}</>} />
+        <div className="article-prose"><Markdown skipHtml remarkPlugins={[remarkGfm]} components={{
           a: ({ href, title, children }) => <a href={href && withPortfolioSource(href)} title={title}>{children}</a>,
-        }}>{post.body}</Markdown>
+        }}>{post.body}</Markdown></div>
         <aside className="article-next"><h2>{e[13]}</h2>{localizedPosts.filter((other) => other.slug !== slug).map((other) => <Link key={other.slug} href={path('/blog/' + other.slug)}>{other.title} <Icon name="arrow_outward" /></Link>)}</aside>
       </article></LiveArticle>)}
     {section === 'contact' && <div className="contact-page">

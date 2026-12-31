@@ -4,9 +4,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { Locale } from '../content';
+import { translate, type Locale } from '../content';
 import { editorial } from '../content/editorial';
-import { JournalFeature, PostCover, PostBackdrop } from './journal-feature';
+import { JournalFeature, PostBackdrop } from './journal-feature';
+import { ArticleOpening } from './article-opening';
 import { Icon } from './material-icon';
 import { PostReactions, ReactionSummary } from './post-reactions';
 
@@ -81,17 +82,17 @@ export function LiveArticle({ locale, slug, children }: { locale: Locale; slug?:
   if (posts === undefined) return <BlogSkeleton />;
   if (!copy) return children || <p><Link href={'/' + locale + '/blog/'}>← Blog</Link></p>;
   return <article className="article journal-article">
-    <Link href={'/' + locale + '/blog/'}>← Blog</Link>
-    <header><h1>{copy.title}</h1><p className="journal-meta">Wellington do Nascimento</p></header>
-    {post?.cover_url && <div className="article-cover"><PostCover url={post.cover_url} eager /></div>}
-    <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{ img: ({src,alt}) => {
+    <ArticleOpening cover={post?.cover_url} backHref={'/' + locale + '/blog/'} backLabel={translate(locale, "menu.blog")}
+      title={copy.title} summary={copy.description === copy.body.trim().split(/\n\s*\n/)[0]?.trim() ? undefined : copy.description}
+      meta={<>Wellington do Nascimento · {Math.max(1, Math.ceil(copy.body.trim().split(/\s+/).length / 220))} {editorial(locale)[12]}</>} />
+    <div className="article-prose"><Markdown skipHtml remarkPlugins={[remarkGfm]} components={{ img: ({src,alt}) => {
       const url = typeof src === 'string' ? src : '';
       const match = url.match(/^(.*\/media\/[a-f0-9]{64})\/(480|960|1600)$/);
       const sizes = match ? [480,960,1600].filter(n => n <= Number(match[2])) : [];
       return <img src={url} alt={alt || ''} loading="lazy" decoding="async"
         srcSet={match ? sizes.map(n => match[1] + '/' + n + ' ' + n + 'w').join(', ') : undefined}
         sizes="(max-width: 700px) 92vw, 68ch" />;
-    } }}>{copy.body}</Markdown>
+    } }}>{copy.body}</Markdown></div>
     {post && <PostReactions key={post.slug} slug={post.slug} locale={locale} initial={post.reactions} />}
   </article>;
 }

@@ -16,6 +16,7 @@ import '../project-detail.css';
 import '../liquid-glass.css';
 import '../editorial-design.css';
 import '../blog-covers.css';
+import '../article-reading.css';
 import '../hero-review.css';
 import '../admin-workspace.css';
 import '../site-frame.css';
