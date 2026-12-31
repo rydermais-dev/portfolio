@@ -64,10 +64,10 @@ export function LiveBlog({ locale, children }: { locale: Locale; children: React
       href={href(featured.slug)} label={e[8]} meta={minutes(featured.body) + ' ' + e[12]} cover={featured.cover}
       reactions={<ReactionSummary counts={featured.reactions} locale={locale} />} /></div>}
     {archive.length > 0 && <div className="journal-heading"><h2>{e[7]}</h2></div>}
-    <div className="blog-index blog-grid">{archive.map(post => <article className="card blog-entry blog-entry--compact blog-card" key={post.slug} lang={post.lang}>
-      <Link className="blog-card-cover" href={href(post.slug)} aria-label={post.title}><PostCover url={post.cover} /></Link>
-      <div><p className="journal-meta">{minutes(post.body)} {e[12]}</p>
-        <h3><Link href={href(post.slug)}>{post.title} <Icon name="arrow_outward" /></Link></h3>
+    <div className="blog-index blog-grid">{archive.map(post => <article className={'card blog-entry blog-entry--compact blog-card' + (post.cover ? '' : ' blog-card--text')} key={post.slug} lang={post.lang}>
+      {post.cover && <Link className="blog-card-cover" href={href(post.slug)} aria-label={post.title}><PostCover url={post.cover} /></Link>}
+      <div>{post.cover && <p className="journal-meta">{minutes(post.body)} {e[12]}</p>}
+        <h3><Link href={href(post.slug)}>{post.title} {post.cover && <Icon name="arrow_outward" />}</Link></h3>
         <p>{post.description}</p><ReactionSummary counts={post.reactions} locale={locale} /></div>
     </article>)}</div>
   </>;

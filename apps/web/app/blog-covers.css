@@ -3,6 +3,13 @@
   background:linear-gradient(135deg,var(--aura),var(--ice)),var(--surface);
 }
 .post-cover img,.cover-preview img { display:block; width:100%; height:100%; object-fit:cover; }
+.post-cover .post-cover-backdrop {
+  position:absolute; inset:0; object-fit:cover; filter:blur(24px) brightness(.65);
+  transform:scale(1.15); opacity:.8; pointer-events:none;
+}
+.post-cover .post-cover-image {
+  position:relative; object-fit:contain; padding:clamp(8px,1.2vw,18px);
+}
 .post-cover-fallback {
   display:grid; place-items:center;
   background-image:radial-gradient(var(--line) 1px,transparent 1px),
@@ -20,15 +27,18 @@
   overflow:hidden; border:1px solid var(--line); background:var(--glass);
 }
 .journal-feature-cover,.blog-card-cover { display:block; overflow:hidden; }
+.journal-feature-cover { margin:clamp(12px,2vw,28px); margin-left:0; border-radius:18px; }
 .journal-feature-cover .post-cover,.blog-card-cover .post-cover { width:100%; }
-.journal-feature-cover img,.blog-card-cover img { transition:transform .35s ease; }
-.journal-feature-cover:hover img,.blog-card-cover:hover img { transform:scale(1.025); }
-.blog-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(1rem,2vw,1.6rem); }
+.journal-feature--cover h2 { font-size:clamp(1.7rem,3vw,2.65rem); }
+.journal-feature.journal-feature--text { grid-template-columns:1fr; }
+.blog-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:clamp(1rem,2vw,1.6rem); }
 .blog-grid .blog-card {
   padding:0; display:flex; flex-direction:column; overflow:hidden;
   border:1px solid var(--line); border-radius:var(--radius);
 }
 .blog-card > div:last-child { padding:clamp(1.1rem,2.4vw,1.7rem); display:grid; gap:.65rem; }
+.blog-grid .blog-card--text { align-self:start; }
+.blog-card--text > div:last-child { padding:clamp(1.3rem,2.4vw,1.7rem); }
 .blog-card :is(h3,p) { margin:0; }
 .blog-card h3 { font-size:clamp(1.2rem,2vw,1.65rem); line-height:1.25; }
 .article-cover { margin:1.5rem 0 2rem; }
@@ -82,11 +92,11 @@
 .skeleton-grid > div { padding:1rem; }
 @keyframes blog-shimmer { to { background-position:-220% 0; } }
 @media(max-width:800px) {
-  .blog-grid,.skeleton-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .skeleton-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .journal-feature.journal-feature--cover { grid-template-columns:1fr; }
-  .journal-feature-cover { grid-row:1; }
+  .journal-feature-cover { grid-row:1; margin:14px 14px 0; }
 }
-@media(max-width:520px) { .blog-grid,.skeleton-grid,.skeleton-feature { grid-template-columns:1fr; } }
+@media(max-width:520px) { .skeleton-grid,.skeleton-feature { grid-template-columns:1fr; } }
 @media(prefers-reduced-motion:reduce) {
   .blog-skeleton :is(i,b) { animation:none; }
   .reaction-options button,.journal-feature-cover img,.blog-card-cover img { transition:none; }

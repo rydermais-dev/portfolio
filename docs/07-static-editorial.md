@@ -2,7 +2,7 @@
 
 ## Capas e reações
 
-O editor aceita capas por upload, área de transferência ou seleção de imagens da biblioteca e do próprio post. A apresentação usa recorte central em 3:2. A API valida a referência da mídia e mantém o vínculo com o post para preservar arquivos publicados.
+O editor aceita capas por upload, área de transferência ou seleção de imagens da biblioteca e do próprio post. A apresentação usa uma área 3:2 com a imagem inteira sobre um fundo desfocado. Posts sem capa usam cartões de texto. A API valida a referência da mídia e mantém o vínculo com o post para preservar arquivos publicados.
 
 Cada navegador recebe um identificador aleatório persistido no armazenamento local. O banco mantém uma reação por identificador e notícia. O leitor pode trocar sua reação na página do artigo. A listagem mostra as três reações mais frequentes e suas contagens. Limpar o armazenamento ou usar outro navegador gera uma nova identificação.
 
