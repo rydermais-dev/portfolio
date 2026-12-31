@@ -10,3 +10,4 @@ target/
 *.zip
 .local/
 .railway-config-pull-*/
+estudo-well/
