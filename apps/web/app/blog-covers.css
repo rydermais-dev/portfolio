@@ -101,3 +101,35 @@
   .blog-skeleton :is(i,b) { animation:none; }
   .reaction-options button,.journal-feature-cover img,.blog-card-cover img { transition:none; }
 }
+
+/* Cover images dissolve into the card surface behind the copy. */
+.journal-feature.journal-feature--cover,.blog-grid .blog-card {
+  position:relative; isolation:isolate; overflow:hidden;
+}
+.journal-feature.journal-feature--cover {
+  grid-template-columns:minmax(0,1fr);
+  align-items:start; padding-top:clamp(5rem,12vw,10rem);
+  background:var(--surface);
+}
+.post-backdrop {
+  position:absolute; inset:0 0 auto; height:85%; z-index:-1;
+  overflow:hidden; pointer-events:none;
+  mask-image:linear-gradient(to bottom,#000 0%,#0009 45%,transparent 100%);
+}
+.post-backdrop img {
+  display:block; width:100%; height:100%; object-fit:cover;
+  filter:blur(18px) saturate(.85); transform:scale(1.1);
+}
+.post-backdrop::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(to bottom,transparent 0%,var(--surface) 100%);
+}
+.journal-feature--cover .post-backdrop { height:100%; }
+.journal-feature--cover .post-backdrop::after {
+  background:linear-gradient(to bottom,transparent 0%,var(--surface) 90%);
+}
+.blog-card:has(.post-backdrop) { padding-top:clamp(4rem,8vw,6rem); background:var(--surface); }
+.blog-card:has(.post-backdrop) .post-backdrop { height:75%; }
+.blog-card:has(.post-backdrop) > div:last-child,.journal-feature--cover .journal-feature-copy {
+  position:relative;
+}

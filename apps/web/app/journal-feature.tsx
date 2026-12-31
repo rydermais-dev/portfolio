@@ -2,6 +2,12 @@ import Link from 'next/link';
 import { Icon } from './material-icon';
 import type { ReactNode } from 'react';
 
+export function PostBackdrop({ url }: { url: string }) {
+  return <div className="post-backdrop" aria-hidden="true">
+    <img src={url} alt="" loading="lazy" decoding="async" />
+  </div>;
+}
+
 export function PostCover({ url, eager = false }: { url?: string; eager?: boolean }) {
   if (!url) return null;
   const match = url.match(/^(.*\/media\/[a-f0-9]{64})\/(480|960|1600)$/);
@@ -17,6 +23,7 @@ export function JournalFeature({ title, description, href, label, meta, cover, r
   title: string; description: string; href: string; label: string; meta?: string; cover?: string; reactions?: ReactNode;
 }) {
   return <article className={'journal-feature' + (cover ? ' journal-feature--cover' : ' journal-feature--text')}>
+    {cover && <PostBackdrop url={cover} />}
     <div className="journal-feature-copy">
       {cover && meta && <p className="journal-meta">{meta}</p>}
       <h2><Link href={href}>{title}</Link></h2>
@@ -24,7 +31,6 @@ export function JournalFeature({ title, description, href, label, meta, cover, r
       {reactions}
       {cover && <Link className="ui-button ui-button--outline" href={href}>{label} <Icon name="arrow_outward" /></Link>}
     </div>
-    {cover && <Link className="journal-feature-cover" href={href} aria-label={title}><PostCover url={cover} eager /></Link>}
 
   </article>;
 }
