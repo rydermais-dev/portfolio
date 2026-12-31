@@ -9,6 +9,7 @@ import { RichEditor } from './rich-editor';
 import { TranslationDialog } from './translation-dialog';
 import { CmsAlertObserver, cmsAlert } from './cms-alerts';
 import { CoverPicker } from './cover-picker';
+import { GeminiSettings } from './gemini-settings';
 
 
 const locales: Locale[] = ['pt-BR','pt-PT','en','es','de','fr','ja-JP','ko','ru'];
@@ -51,7 +52,7 @@ function AdminWorkspace() {
     let response: Response;
     try { response = await fetch(contentApi + path, {
       method, headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: 'Bearer ' + session } : {}) },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(65000)
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(120000)
     }); } catch {
       throw new Error(process.env.NODE_ENV === 'development'
         ? 'API local indisponível. Execute ./scripts/dev-admin.ps1 e tente novamente.'
@@ -63,7 +64,7 @@ function AdminWorkspace() {
         response.status === 403 ? 'Verificação de segurança inválida ou expirada. Tente novamente.' :
         response.status === 400 || response.status === 422 ? 'Confira os campos e a estrutura dos dados enviados.' :
         response.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' :
-        response.status === 412 ? 'Cadastre o token DeepSeek primeiro.' : 'Falha na operação (' + response.status + ').');
+        response.status === 412 ? 'Cadastre a chave do provedor de IA primeiro.' : 'Falha na operação (' + response.status + ').');
     }
     return response.status === 204 ? null : response.json();
   }
@@ -207,14 +208,14 @@ function AdminWorkspace() {
             setPost(p => ({ ...p, translations: { ...p.translations, [language]: text } }));
           }} />}
       </div>}
-      {view === 'settings' && <form className="cms-box" onSubmit={e => { e.preventDefault(); void run(async () => {
+      {view === 'settings' && <><GeminiSettings request={request} /><form className="cms-box" onSubmit={e => { e.preventDefault(); void run(async () => {
         await request('/admin/token', 'PUT', { token: aiToken }); setAiToken(''); cmsAlert('Token armazenado.', 'success');
       }); }}>
         <h2>Integração DeepSeek</h2>
         <p>Use a chave da API para gerar traduções a partir do texto em português do Brasil.</p>
         <label>Token da API<input type="password" autoComplete="off" value={aiToken} onChange={e => setAiToken(e.target.value)} required /></label>
         <button className="cms-primary" disabled={busy}>Salvar token</button>
-      </form>}
+      </form></>}
     </div>
   </section>;
 }

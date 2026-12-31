@@ -16,16 +16,16 @@ use std::{collections::BTreeMap, env, net::IpAddr, time::Duration};
 use subtle::ConstantTimeEq;
 
 type Error = StatusCode;
-const LOCALES: [&str; 9] = [
+pub(crate) const LOCALES: [&str; 9] = [
     "pt-BR", "pt-PT", "en", "es", "de", "fr", "ja-JP", "ko", "ru",
 ];
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PostText {
-    title: String,
-    description: String,
-    body: String,
+    pub(crate) title: String,
+    pub(crate) description: String,
+    pub(crate) body: String,
 }
 #[derive(Serialize, Deserialize)]
 pub struct Post {
@@ -46,7 +46,7 @@ pub struct Login {
 }
 #[derive(Deserialize)]
 pub struct Token {
-    token: String,
+    pub(crate) token: String,
 }
 #[derive(Deserialize)]
 pub struct Translate {
@@ -54,6 +54,8 @@ pub struct Translate {
     locale: String,
     #[serde(default)]
     source_locale: Option<String>,
+    #[serde(default)]
+    provider: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -117,7 +119,7 @@ fn hash(value: &str) -> String {
 fn equal(a: &str, b: &str) -> bool {
     bool::from(hash(a).as_bytes().ct_eq(hash(b).as_bytes()))
 }
-fn random(n: usize) -> Vec<u8> {
+pub(crate) fn random(n: usize) -> Vec<u8> {
     let mut bytes = vec![0; n];
     OsRng.fill_bytes(&mut bytes);
     bytes
@@ -131,7 +133,7 @@ fn valid_slug(s: &str) -> bool {
         && s.bytes()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
 }
-fn valid_text(t: &PostText) -> bool {
+pub(crate) fn valid_text(t: &PostText) -> bool {
     !t.title.trim().is_empty()
         && t.title.len() <= 500
         && t.description.len() <= 2000
@@ -427,7 +429,7 @@ pub async fn update(
     }
     persist(&pool, post, false).await
 }
-fn cipher() -> Result<XChaCha20Poly1305, Error> {
+pub(crate) fn cipher() -> Result<XChaCha20Poly1305, Error> {
     let key =
         hex::decode(env::var("ADMIN_ENCRYPTION_KEY").map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?)
             .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
@@ -471,6 +473,15 @@ pub async fn translate(
             .is_some_and(|s| !LOCALES.contains(&s) || s == input.locale)
     {
         return Err(StatusCode::BAD_REQUEST);
+    }
+    match input.provider.as_deref() {
+        Some("gemini") => {
+            return crate::editorial_ai::translate_text(
+                &pool, &input.source, input.source_locale.as_deref(), &input.locale
+            ).await.map(Json);
+        }
+        None | Some("deepseek") => {}
+        _ => return Err(StatusCode::BAD_REQUEST),
     }
     let value: String =
         sqlx::query_scalar("SELECT encrypted_value FROM editorial_settings WHERE name='deepseek'")

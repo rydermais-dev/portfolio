@@ -13,3 +13,5 @@ Reconstrução do portfólio de Wellington do Nascimento. Esta fase prepara o re
 Os SVGs recuperados estão em `apps/web/public/flags`, com os nomes originais e a licença AGPL-3.0 publicada pelo projeto de origem. O conteúdo profissional passa por revisão editorial antes de entrar em produção.
 
 [Release mínimo e migração de DNS](docs/06-release-mvp.md)
+
+[Automação editorial com Gemini](docs/10-automacao-editorial.md)

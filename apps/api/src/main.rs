@@ -11,6 +11,7 @@ use std::{env, time::Duration};
 use tokio::net::TcpListener;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 mod admin;
+mod editorial_ai;
 mod media;
 mod reactions;
 
@@ -112,6 +113,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .idle_timeout(Duration::from_secs(60))
         .connect_lazy(&database_url)?;
     sqlx::migrate!().run(&pool).await?;
+    if env::var("EDITORIAL_WORKER").as_deref() == Ok("1")
+        || env::args().any(|arg| arg == "--editorial-worker")
+    {
+        let result = editorial_ai::run_worker(&pool).await;
+        pool.close().await;
+        result.map_err(|status| format!("Editorial worker failed: {status}"))?;
+        return Ok(());
+    }
     admin::seed(&pool).await?;
 
     let port = env::var("PORT").unwrap_or_else(|_| "8080".into()).parse()?;
@@ -154,6 +163,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/admin/posts", get(admin::list).post(admin::create))
         .route("/admin/posts/{slug}", axum::routing::put(admin::update))
         .route("/admin/token", axum::routing::put(admin::save_token))
+        .route("/admin/ai/gemini", axum::routing::put(editorial_ai::save_key))
+        .route("/internal/editorial/tick", axum::routing::post(editorial_ai::tick))
+        .route("/admin/automation", get(editorial_ai::get_config).put(editorial_ai::save_config))
         .route("/admin/translate", axum::routing::post(admin::translate))
         .route(
             "/admin/translations/validate",

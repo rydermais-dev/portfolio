@@ -18,6 +18,7 @@ export function TranslationDialog({ source, translations, request, onApply, onCl
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<Mode>('api');
+  const [provider, setProvider] = useState<'deepseek' | 'gemini'>('deepseek');
   const [locale, setLocale] = useState<Locale>('en');
   const [sourceLocale, setSourceLocale] = useState<Locale>('pt-BR');
   const [drafts, setDrafts] = useState<Partial<Record<Locale, PostText>>>(() => structuredClone(translations));
@@ -70,7 +71,7 @@ export function TranslationDialog({ source, translations, request, onApply, onCl
       <button type="button" disabled={busy} onClick={close} aria-label="Fechar tradução">Fechar</button></div>
     <div className="cms-dialog-body">
       <div className="cms-translation-modes" role="group" aria-label="Método de tradução">
-        {([['api','API DeepSeek'],['agent','Prompt para agente'],['manual','Manual']] as const).map(([key,label]) =>
+        {([['api','API de IA'],['agent','Prompt para agente'],['manual','Manual']] as const).map(([key,label]) =>
           <button type="button" key={key} aria-pressed={mode === key} disabled={busy || batchReady} onClick={() => changeMode(key)}>{label}</button>)}
       </div>
       <label>Idioma original<select value={sourceLocale} disabled={busy || batchReady} onChange={e => {
@@ -83,9 +84,12 @@ export function TranslationDialog({ source, translations, request, onApply, onCl
       }}>{languages.filter(l => mode === 'manual' || l !== sourceLocale).map(l =>
         <option key={l} value={l}>{names.of(l)} ({l})</option>)}</select></label>}
       {mode === 'api' && <div className="cms-translation-action">
+        <label>Provedor<select value={provider} disabled={busy} onChange={e => setProvider(e.target.value as 'deepseek' | 'gemini')}>
+          <option value="deepseek">DeepSeek</option><option value="gemini">Google Gemini</option>
+        </select></label>
         <p>Gere uma proposta a partir do idioma original selecionado.</p>
         <button type="button" disabled={busy || !sourceText.title.trim() || !sourceText.body.trim()} onClick={() => void run(async () => {
-          const result = await request('/admin/translate', { source: sourceText, source_locale: sourceLocale, locale });
+          const result = await request('/admin/translate', { source: sourceText, source_locale: sourceLocale, locale, provider });
           markPending();
           setDrafts(old => ({ ...old, [locale]: result })); setStatus('Tradução gerada. Revise antes de confirmar.');
         })}>{busy ? 'Gerando…' : 'Gerar tradução'}</button>

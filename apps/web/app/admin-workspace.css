@@ -64,6 +64,11 @@
 .cms-fields,.cms-edit aside { display:grid; align-content:start; gap:18px; min-width:0; grid-template-columns:minmax(0,1fr); }
 .cms input.cms-title { font-size:1.4rem; font-weight:600; letter-spacing:-.025em; }
 .cms-box h2 { padding-bottom:12px; border-bottom:1px solid var(--line); }
+.cms-ai-settings { display:grid; gap:16px; }
+.cms-automation-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:12px; }
+.cms label.cms-check { display:flex; align-items:center; gap:9px; font-weight:500; }
+.cms label.cms-check input { width:auto; margin:0; }
+.cms-ai-settings .cms-primary { justify-self:start; }
 .cms-review { grid-column:1/-1; grid-row:1; }
 .cms-review > div { display:flex; gap:8px; flex-wrap:wrap; }
 .cms .rich-editor { background:white; border-radius:6px; border:1px solid #aeb9c8; min-width:0; }
