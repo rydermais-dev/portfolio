@@ -23,6 +23,7 @@ import '../reaction-polish.css';
 import '../hero-review.css';
 import '../admin-workspace.css';
 import '../site-frame.css';
+import '../navigation-controls.css';
 
 export const metadata: Metadata = {
   title: { default: 'Wellington do Nascimento', template: '%s · Wellington do Nascimento' },

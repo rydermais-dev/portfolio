@@ -6,7 +6,8 @@ import { Button } from '@moduix/react/button';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { languages, type Locale } from '../../content';
+import { type Locale } from '../../content';
+import { LanguagePicker } from './language-picker';
 
 const labels: Record<Locale, [string, string, string, string]> = {
   'pt-BR': ['Menu', 'Idioma', 'Pular para o conteúdo', 'Fechar menu'], 'pt-PT': ['Menu', 'Idioma', 'Saltar para o conteúdo', 'Fechar menu'],
@@ -36,7 +37,9 @@ export function Header({ locale, links, themeLabel }: {
     update();
     const observer = new MutationObserver(update);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => observer.disconnect();
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    systemTheme.addEventListener('change', update);
+    return () => { observer.disconnect(); systemTheme.removeEventListener('change', update); };
   }, []);
 
   useEffect(() => {
@@ -92,17 +95,16 @@ export function Header({ locale, links, themeLabel }: {
         </div>
         <nav className="desktop" aria-label={menuLabel}>{renderLinks()}</nav>
         <div className="tools">
-          <label className="language">
-            <img className="language-flag" alt="" width="20" height="16" src={'/flags/Flag_' + languages[locale][1] + '.svg'} />
-            <select aria-label={languageLabel} value={locale} onChange={(event) => {
+          <LanguagePicker locale={locale} label={languageLabel} onSelect={next => {
               const suffix = pathname.slice(locale.length + 1);
-              document.cookie = 'portfolio-locale=' + encodeURIComponent(event.target.value) + '; Path=/; Max-Age=31536000; SameSite=Lax';
-              router.push('/' + event.target.value + suffix + location.search + location.hash);
-            }}>
-              {Object.entries(languages).map(([key, [label]]) => <option lang={key} key={key} value={key}>{label}</option>)}
-            </select>
-          </label>
-          <Button type="button" aria-label={themeLabel} className="ui-button ui-button--nav-icon theme" onClick={toggleTheme}><Icon name={darkTheme ? 'light_mode' : 'dark_mode'} /></Button>
+              document.cookie = 'portfolio-locale=' + encodeURIComponent(next) + '; Path=/; Max-Age=31536000; SameSite=Lax';
+              router.push('/' + next + suffix + location.search + location.hash);
+            }} />
+          <Button type="button" aria-label={themeLabel} title={themeLabel} aria-pressed={darkTheme}
+            className="ui-button ui-button--nav-icon theme theme-trigger" data-dark={darkTheme} onClick={toggleTheme}>
+            <span className="theme-glyph theme-glyph--sun"><Icon name="light_mode" /></span>
+            <span className="theme-glyph theme-glyph--moon"><Icon name="dark_mode" /></span>
+          </Button>
         </div>
       </div>
       <div className="mobile-menu-layer" data-open={menuOpen} aria-hidden={!menuOpen}>
